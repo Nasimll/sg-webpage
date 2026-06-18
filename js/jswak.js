@@ -1,4 +1,4 @@
-// UI translations (nav, buttons, labels) — vacancy text comes from Google Sheets
+// UI translations — vacancy text comes from Google Sheets
 var TRANSLATIONS = {
   pl: {
     nav_home:"Strona główna", nav_services:"Usługi", nav_vacancies:"Wakaty",
@@ -10,8 +10,7 @@ var TRANSLATIONS = {
     hero_sub:"Pomagamy obywatelom Uzbekistanu, Tadżykistanu, Kirgistanu i innych krajów WNP znaleźć legalną pracę w Polsce.",
     carousel_eyebrow:"Wyróżnione oferty", carousel_title:"Najlepsze wakaty dla Ciebie",
     carousel_hint:"Najedź na kartę, aby zobaczyć szczegóły",
-    cat_warehouse:"Magazyn", cat_construction:"Budowa", cat_production:"Produkcja", cat_transport:"Transport",
-    cat_other:"Inne",
+    cat_warehouse:"Magazyn", cat_construction:"Budowa", cat_production:"Produkcja", cat_transport:"Transport", cat_other:"Inne",
     list_title:"Wszystkie oferty pracy", list_sub:"Znajdź pracę dopasowaną do siebie",
     filter_all:"Wszystkie", no_results:"Brak ofert w tej kategorii.",
     btn_apply:"Aplikuj teraz →", btn_apply_short:"Aplikuj →",
@@ -29,7 +28,7 @@ var TRANSLATIONS = {
     modal_apply:"Aplikuj teraz →", modal_notify:"Powiadom mnie gdy pojawi się miejsce",
     footer_quick_links:"Szybkie linki", footer_contact:"Kontakt", footer_follow:"Obserwuj nas",
     footer_copyright:"© 2025 Sadykov Group. Wszelkie prawa zastrzeżone.",
-    loading:"Ładowanie ofert...", load_error:"Nie udało się załadować ofert. Spróbuj odświeżyć stronę."
+    loading:"Ładowanie ofert pracy...", load_error:"Nie udało się załadować ofert. Odśwież stronę."
   },
   ru: {
     nav_home:"Главная", nav_services:"Услуги", nav_vacancies:"Вакансии",
@@ -41,8 +40,7 @@ var TRANSLATIONS = {
     hero_sub:"Помогаем гражданам Узбекистана, Таджикистана, Кыргызстана и других стран СНГ найти официальную работу в Польше.",
     carousel_eyebrow:"Избранные вакансии", carousel_title:"Лучшие предложения для вас",
     carousel_hint:"Наведите на карточку, чтобы увидеть детали",
-    cat_warehouse:"Склад", cat_construction:"Строительство", cat_production:"Производство",
-    cat_transport:"Транспорт", cat_other:"Другое",
+    cat_warehouse:"Склад", cat_construction:"Строительство", cat_production:"Производство", cat_transport:"Транспорт", cat_other:"Другое",
     list_title:"Все вакансии", list_sub:"Найдите работу, которая вам подходит",
     filter_all:"Все", no_results:"Вакансий в этой категории нет.",
     btn_apply:"Откликнуться →", btn_apply_short:"Откликнуться →",
@@ -72,8 +70,7 @@ var TRANSLATIONS = {
     hero_sub:"We help citizens of Uzbekistan, Tajikistan, Kyrgyzstan and other CIS countries find legal work in Poland.",
     carousel_eyebrow:"Featured roles", carousel_title:"Best vacancies for you",
     carousel_hint:"Hover a card to see details",
-    cat_warehouse:"Warehouse", cat_construction:"Construction", cat_production:"Production",
-    cat_transport:"Transport", cat_other:"Other",
+    cat_warehouse:"Warehouse", cat_construction:"Construction", cat_production:"Production", cat_transport:"Transport", cat_other:"Other",
     list_title:"All job offers", list_sub:"Find the job that suits you",
     filter_all:"All", no_results:"No offers in this category.",
     btn_apply:"Apply now →", btn_apply_short:"Apply →",
@@ -91,26 +88,20 @@ var TRANSLATIONS = {
     modal_apply:"Apply now →", modal_notify:"Notify me when available",
     footer_quick_links:"Quick links", footer_contact:"Contact", footer_follow:"Follow us",
     footer_copyright:"© 2025 Sadykov Group. All Rights Reserved.",
-    loading:"Loading offers...", load_error:"Failed to load offers. Please refresh the page."
+    loading:"Loading offers...", load_error:"Failed to load offers. Please refresh."
   }
 };
 
-// Populated after fetching from Google Sheets
-var VACANCIES = {};
-var currentLang = 'pl';
+var SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxAP2ESxaohZvYK8yEXPuch_yRdLzOFNFuFZgWApBhWy_PAuSZ4DAtUJUB_ZbtlCain/exec';
+var VACANCIES     = {};
+var currentLang   = 'pl';
 
-// Replace with your deployed Apps Script Web App URL
-var SHEET_API_URL = 'YOUR_APPS_SCRIPT_URL_HERE';
-
-// Returns the translated category label
 function getCatLabel(cat, lang) {
-  var t = TRANSLATIONS[lang] || TRANSLATIONS.pl;
+  var t   = TRANSLATIONS[lang] || TRANSLATIONS.pl;
   var key = 'cat_' + (cat === 'magazyn' ? 'warehouse' : cat === 'budowa' ? 'construction' : cat === 'produkcja' ? 'production' : cat === 'transport' ? 'transport' : 'other');
   return t[key] || cat;
 }
 
-// Builds the VACANCIES lookup object from raw sheet rows
-// PL/EN fields fall back to Russian if left empty in the sheet
 function buildVacanciesMap(rows) {
   VACANCIES = {};
   rows.forEach(function(v) {
@@ -123,20 +114,17 @@ function buildVacanciesMap(rows) {
   });
 }
 
-// Renders sk-row articles into #skList from fetched vacancy data
 function renderRows(vacancies) {
   var list = document.getElementById('skList');
   list.innerHTML = '';
 
   vacancies.forEach(function(v) {
-    var vl = VACANCIES[v.id] ? VACANCIES[v.id][currentLang] : null;
+    var vl    = VACANCIES[v.id] ? VACANCIES[v.id][currentLang] : null;
     if (!vl) return;
-
     var avail = v.available === true;
-    var catLabel = getCatLabel(v.category, currentLang);
 
     var article = document.createElement('article');
-    article.className = 'sk-row' + (avail ? '' : ' sk-row--unavailable');
+    article.className         = 'sk-row' + (avail ? '' : ' sk-row--unavailable');
     article.dataset.vacancyId = v.id;
     article.dataset.cat       = v.category;
     article.dataset.available = avail ? 'true' : 'false';
@@ -145,7 +133,7 @@ function renderRows(vacancies) {
     article.innerHTML =
       '<div class="sk-row-info">' +
         '<div class="sk-row-tags">' +
-          '<span class="sk-row-badge">' + catLabel + '</span>' +
+          '<span class="sk-row-badge">' + getCatLabel(v.category, currentLang) + '</span>' +
           '<span class="sk-row-location">📍 ' + (vl.location || '') + '</span>' +
           '<span class="sk-status ' + (avail ? 'sk-status--open' : 'sk-status--closed') + '">' + (avail ? '● Aktywna' : '● Niedostępna') + '</span>' +
         '</div>' +
@@ -161,116 +149,40 @@ function renderRows(vacancies) {
   });
 
   var nr = document.createElement('p');
-  nr.className = 'sk-no-results';
-  nr.id = 'skNoResults';
+  nr.className     = 'sk-no-results';
+  nr.id            = 'skNoResults';
   nr.style.display = 'none';
   list.appendChild(nr);
 }
 
-// Fetches vacancies from Google Sheets via Apps Script, then renders and initializes
+function applyVacancies(vacancies) {
+  buildVacanciesMap(vacancies);
+  renderRows(vacancies);
+  initInteractive();
+  setLanguage(currentLang);
+}
+
 function fetchAndRender() {
   var list = document.getElementById('skList');
-  var t = TRANSLATIONS[currentLang] || TRANSLATIONS.pl;
-  list.innerHTML = '<p class="sk-loading">' + t.loading + '</p>';
+  var t    = TRANSLATIONS[currentLang] || TRANSLATIONS.pl;
+  list.innerHTML = '<div class="sk-loading-wrap"><div class="sk-spinner"></div><p class="sk-loading-text">' + t.loading + '</p></div>';
 
   fetch(SHEET_API_URL)
     .then(function(r) { return r.json(); })
     .then(function(data) {
       if (data.error || !data.vacancies) throw new Error(data.error || 'No data');
-      buildVacanciesMap(data.vacancies);
-      renderRows(data.vacancies);
-      initAfterRender();
-      setLanguage(currentLang);
+      applyVacancies(data.vacancies);
     })
     .catch(function() {
-      var t = TRANSLATIONS[currentLang] || TRANSLATIONS.pl;
-      list.innerHTML = '<p class="sk-load-error">' + t.load_error + '</p>';
+      var te = TRANSLATIONS[currentLang] || TRANSLATIONS.pl;
+      list.innerHTML = '<div class="sk-loading-wrap"><p class="sk-load-error">' + te.load_error + '</p></div>';
     });
 }
 
-function setLanguage(lang) {
-  var data = TRANSLATIONS[lang] || TRANSLATIONS.pl;
-  currentLang = lang;
+// ── initInteractive: runs after rows are rendered ─────────────────────────────
+function initInteractive() {
 
-  // Apply UI string translations
-  document.querySelectorAll('[data-i18n]').forEach(function(el) {
-    if (el.querySelector('[data-i18n]')) return;
-    var key = el.getAttribute('data-i18n');
-    if (data[key] !== undefined) el.textContent = data[key];
-  });
-
-  // Update each rendered vacancy row
-  document.querySelectorAll('.sk-row').forEach(function(row) {
-    var vid = row.dataset.vacancyId;
-    var v = (vid && VACANCIES[vid] && VACANCIES[vid][lang]) ? VACANCIES[vid][lang] : null;
-
-    if (v) {
-      var titleEl = row.querySelector('.sk-row-title');
-      if (titleEl) titleEl.textContent = v.title;
-
-      var metaEl = row.querySelector('.sk-row-meta');
-      if (metaEl) metaEl.textContent = v.salary + ' · ' + v.type;
-
-      var locEl = row.querySelector('.sk-row-location');
-      if (locEl) locEl.textContent = '📍 ' + v.location;
-    }
-
-    var statusEl = row.querySelector('.sk-status');
-    if (statusEl) {
-      var avail = row.dataset.available === 'true';
-      statusEl.textContent = avail ? data.status_active : data.status_inactive;
-    }
-
-    var badgeEl = row.querySelector('.sk-row-badge');
-    if (badgeEl) badgeEl.textContent = getCatLabel(row.dataset.cat, lang);
-
-    var detailsBtn = row.querySelector('.sk-details-btn');
-    if (detailsBtn) detailsBtn.textContent = data.btn_details;
-
-    var applyBtn = row.querySelector('.sk-row-btn');
-    if (applyBtn) {
-      var availA = row.dataset.available === 'true';
-      applyBtn.textContent = availA ? data.btn_apply_short : data.btn_register;
-    }
-  });
-
-  // Update filter buttons
-  document.querySelectorAll('.sk-filter').forEach(function(btn) {
-    var cat = btn.dataset.cat;
-    if (cat === 'all') { btn.textContent = data.filter_all; return; }
-    btn.textContent = getCatLabel(cat, lang);
-  });
-
-  var noRes = document.getElementById('skNoResults');
-  if (noRes) noRes.textContent = data.no_results;
-
-  var label = document.getElementById('langLabel');
-  if (label) label.textContent = lang.toUpperCase();
-  try { localStorage.setItem('lang', lang); } catch(e) {}
-  var dd = document.getElementById('langMenu');
-  if (dd) dd.style.display = 'none';
-
-  // Rebuild carousel in new language
-  if (typeof window.skBuildCarousel === 'function') window.skBuildCarousel();
-}
-
-function toggleLangDropdown(e) {
-  e.stopPropagation();
-  var dd = document.getElementById('langMenu');
-  if (dd) dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
-}
-window.addEventListener('click', function() {
-  var dd = document.getElementById('langMenu');
-  if (dd) dd.style.display = 'none';
-});
-window.setLanguage = setLanguage;
-window.setLang = setLanguage;
-window.toggleLangDropdown = toggleLangDropdown;
-
-// Initializes toggle, carousel, filter, and popup — called after rows are rendered
-function initAfterRender() {
-
-  /* Coordinator toggle — password-protected availability switch */
+  /* Coordinator availability toggle */
   var COORD_PASSWORD = 'sadykov2024';
 
   function loadStates() {
@@ -280,10 +192,10 @@ function initAfterRender() {
     try { localStorage.setItem('sk_avail', JSON.stringify(s)); } catch(e) {}
   }
 
-  function applyRowState(row, available) {
+  function applyRowState(row, available, skipCarousel) {
     var statusEl = row.querySelector('.sk-status');
     var applyBtn = row.querySelector('.sk-row-btn');
-    var inp = row.querySelector('.sk-switch input');
+    var inp      = row.querySelector('.sk-switch input');
     row.dataset.available = available ? 'true' : 'false';
     if (available) {
       row.classList.remove('sk-row--unavailable');
@@ -296,27 +208,24 @@ function initAfterRender() {
       if (applyBtn) { applyBtn.classList.add('dimmed'); applyBtn.textContent = 'Zapisz się →'; }
       if (inp) inp.checked = false;
     }
-    syncCarousel();
+    if (!skipCarousel) buildCarousel();
   }
 
   var states  = loadStates();
   var swCount = 0;
 
   document.querySelectorAll('.sk-row').forEach(function(row) {
-    // Use the sheet vacancy ID as the localStorage key (stable across re-renders)
-    var id = row.dataset.vacancyId;
+    var id    = row.dataset.vacancyId;
     row.dataset.rowId = id;
     var isAvail = row.dataset.available === 'true';
-    if (states[id] !== undefined) { isAvail = states[id]; applyRowState(row, isAvail); }
 
-    var uid = 'sk-sw-' + (swCount++);
+    var uid     = 'sk-sw-' + (swCount++);
     var swLabel = document.createElement('label');
     swLabel.className = 'sk-switch';
-    swLabel.title = 'Toggle (coordinator only)';
+    swLabel.title     = 'Toggle (coordinator only)';
 
-    var inp = document.createElement('input');
-    inp.type = 'checkbox'; inp.id = uid; inp.checked = isAvail;
-
+    var inp    = document.createElement('input');
+    inp.type   = 'checkbox'; inp.id = uid; inp.checked = isAvail;
     var slider = document.createElement('span');
     slider.className = 'sk-switch-slider';
 
@@ -327,7 +236,7 @@ function initAfterRender() {
     inp.addEventListener('change', function(e) {
       e.stopPropagation();
       var intended = inp.checked;
-      inp.checked = !intended;
+      inp.checked  = !intended;
       var pwd = prompt('🔒 Coordinator password:');
       if (pwd === null) return;
       if (pwd !== COORD_PASSWORD) { alert('❌ Wrong password.'); return; }
@@ -338,7 +247,7 @@ function initAfterRender() {
     swLabel.addEventListener('click', function(e) { e.stopPropagation(); });
   });
 
-  /* Carousel — shows only available vacancies */
+  /* Carousel */
   var track    = document.getElementById('skTrack');
   var prevBtn  = document.getElementById('skPrev');
   var nextBtn  = document.getElementById('skNext');
@@ -347,7 +256,7 @@ function initAfterRender() {
   function buildCarousel() {
     if (!track || !prevBtn || !nextBtn || !dotsWrap) return;
 
-    track.innerHTML = '';
+    track.innerHTML    = '';
     dotsWrap.innerHTML = '';
 
     var availableRows = [];
@@ -363,16 +272,15 @@ function initAfterRender() {
 
     var t = TRANSLATIONS[currentLang] || TRANSLATIONS.pl;
     availableRows.forEach(function(row) {
-      var img = row.dataset.img || '';
-      var vid = row.dataset.vacancyId;
-      var v = (vid && VACANCIES[vid] && VACANCIES[vid][currentLang]) ? VACANCIES[vid][currentLang] : null;
-
+      var img    = row.dataset.img || '';
+      var vid    = row.dataset.vacancyId;
+      var v      = (vid && VACANCIES[vid] && VACANCIES[vid][currentLang]) ? VACANCIES[vid][currentLang] : null;
       var title  = v ? v.title    : ((row.querySelector('.sk-row-title') || {}).textContent || '');
       var salary = v ? v.salary   : '';
       var loc    = v ? v.location : '';
-      var b1     = v ? v.b1       : '';
-      var b2     = v ? v.b2       : '';
-      var b3     = v ? v.b3       : '';
+      var b1     = v ? v.b1 : '';
+      var b2     = v ? v.b2 : '';
+      var b3     = v ? v.b3 : '';
       var badge  = getCatLabel(row.dataset.cat, currentLang);
 
       var card = document.createElement('article');
@@ -399,24 +307,20 @@ function initAfterRender() {
       track.appendChild(card);
     });
 
-    // Clone cards for infinite scroll
     var origCards = Array.from(track.querySelectorAll('.sk-card'));
     var N = origCards.length;
     origCards.forEach(function(c) {
-      var cl = c.cloneNode(true); cl.setAttribute('aria-hidden','true'); track.appendChild(cl);
+      var cl = c.cloneNode(true); cl.setAttribute('aria-hidden', 'true'); track.appendChild(cl);
     });
     origCards.slice().reverse().forEach(function(c) {
-      var cl = c.cloneNode(true); cl.setAttribute('aria-hidden','true'); track.insertBefore(cl, track.firstChild);
+      var cl = c.cloneNode(true); cl.setAttribute('aria-hidden', 'true'); track.insertBefore(cl, track.firstChild);
     });
 
-    // Tap-to-reveal on mobile
     if ('ontouchstart' in window) {
       track.querySelectorAll('.sk-card').forEach(function(card) {
         card.addEventListener('click', function(e) {
           if (e.target.closest('.sk-btn')) return;
-          track.querySelectorAll('.sk-card').forEach(function(c) {
-            if (c !== card) c.classList.remove('is-revealed');
-          });
+          track.querySelectorAll('.sk-card').forEach(function(c) { if (c !== card) c.classList.remove('is-revealed'); });
           card.classList.toggle('is-revealed');
         });
       });
@@ -424,68 +328,50 @@ function initAfterRender() {
 
     var idx = N, busy = false;
     function vis() { return window.innerWidth <= 768 ? 1 : 2; }
-    function cw()  { return (track.parentElement.offsetWidth - 16*(vis()-1)) / vis(); }
+    function cw()  { return (track.parentElement.offsetWidth - 16 * (vis() - 1)) / vis(); }
 
     function goTo(i, anim) {
       track.style.transition = anim ? 'transform 0.5s cubic-bezier(0.4,0,0.2,1)' : 'none';
-      track.style.transform  = 'translateX(-' + (i*(cw()+16)) + 'px)';
-      var ri = ((i-N)%N+N)%N;
-      Array.from(dotsWrap.children).forEach(function(d,j) { d.classList.toggle('is-active', j===ri); });
+      track.style.transform  = 'translateX(-' + (i * (cw() + 16)) + 'px)';
+      var ri = ((i - N) % N + N) % N;
+      Array.from(dotsWrap.children).forEach(function(d, j) { d.classList.toggle('is-active', j === ri); });
     }
 
     track.addEventListener('transitionend', function() {
       busy = false;
-      if (idx >= N*2) { idx = N+(idx-N*2); goTo(idx,false); }
-      else if (idx < N) { idx = N*2-N+idx; goTo(idx,false); }
+      if (idx >= N * 2) { idx = N + (idx - N * 2); goTo(idx, false); }
+      else if (idx < N) { idx = N * 2 - N + idx;   goTo(idx, false); }
     });
 
-    function slide(dir) { if(busy) return; busy=true; idx+=dir; goTo(idx,true); }
+    function slide(dir) { if (busy) return; busy = true; idx += dir; goTo(idx, true); }
     prevBtn.onclick = function() { slide(-1); };
     nextBtn.onclick = function() { slide(1); };
 
-    for (var i=0; i<N; i++) {
+    for (var i = 0; i < N; i++) {
       (function(i) {
         var d = document.createElement('button');
         d.className = 'sk-dot';
-        d.addEventListener('click', function(){ if(busy)return; busy=true; idx=N+i; goTo(idx,true); });
+        d.addEventListener('click', function() { if (busy) return; busy = true; idx = N + i; goTo(idx, true); });
         dotsWrap.appendChild(d);
       })(i);
     }
 
-    var tx=0;
-    track.addEventListener('touchstart', function(e){ tx=e.changedTouches[0].screenX; },{passive:true});
-    track.addEventListener('touchend',   function(e){
-      var d=tx-e.changedTouches[0].screenX;
-      if(Math.abs(d)>50) slide(d>0?1:-1);
-    },{passive:true});
+    var tx = 0;
+    track.addEventListener('touchstart', function(e) { tx = e.changedTouches[0].screenX; }, { passive: true });
+    track.addEventListener('touchend',   function(e) {
+      var d = tx - e.changedTouches[0].screenX;
+      if (Math.abs(d) > 50) slide(d > 0 ? 1 : -1);
+    }, { passive: true });
 
     var rt;
-    window.addEventListener('resize', function(){ clearTimeout(rt); rt=setTimeout(function(){ goTo(idx,false); },150); });
+    window.addEventListener('resize', function() { clearTimeout(rt); rt = setTimeout(function() { goTo(idx, false); }, 150); });
     goTo(idx, false);
   }
 
-  function syncCarousel() { buildCarousel(); }
   window.skBuildCarousel = buildCarousel;
   buildCarousel();
 
-  /* Category filter */
-  document.querySelectorAll('.sk-filter').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var cat = btn.dataset.cat;
-      document.querySelectorAll('.sk-filter').forEach(function(b){ b.classList.remove('is-active'); });
-      btn.classList.add('is-active');
-      var count = 0;
-      document.querySelectorAll('.sk-row').forEach(function(row) {
-        var show = cat === 'all' || row.dataset.cat === cat;
-        row.style.display = show ? 'flex' : 'none';
-        if (show) count++;
-      });
-      var nr = document.getElementById('skNoResults');
-      if (nr) nr.style.display = count === 0 ? 'block' : 'none';
-    });
-  });
-
-  /* Vacancy detail popup */
+  /* Popup modal */
   var backdrop   = document.getElementById('skBackdrop');
   var modalClose = document.getElementById('skModalClose');
 
@@ -497,7 +383,7 @@ function initAfterRender() {
     var vid   = d.vacancyId;
     var vdata = (vid && VACANCIES[vid] && VACANCIES[vid][currentLang])
               ? VACANCIES[vid][currentLang]
-              : { title:'', location:'', salary:'', type:'', b1:'', b2:'', b3:'', desc:'' };
+              : { title: '', location: '', salary: '', type: '', b1: '', b2: '', b3: '', desc: '' };
 
     var img = document.getElementById('skModalImg');
     if (img) { img.src = d.img || ''; img.alt = vdata.title; }
@@ -509,10 +395,7 @@ function initAfterRender() {
     if (titleEl) titleEl.textContent = vdata.title;
 
     var av = document.getElementById('skModalAvail');
-    if (av) {
-      av.textContent = avail ? t.modal_active : t.modal_inactive;
-      av.className   = 'sk-modal-avail ' + (avail ? 'open' : 'closed');
-    }
+    if (av) { av.textContent = avail ? t.modal_active : t.modal_inactive; av.className = 'sk-modal-avail ' + (avail ? 'open' : 'closed'); }
 
     var loc = document.getElementById('skModalLoc');    if (loc) loc.textContent = vdata.location;
     var sal = document.getElementById('skModalSalary'); if (sal) sal.textContent = vdata.salary;
@@ -529,7 +412,7 @@ function initAfterRender() {
     var ben = document.getElementById('skModalBenefits');
     if (ben) {
       ben.innerHTML = '';
-      ['b1','b2','b3'].forEach(function(k) {
+      ['b1', 'b2', 'b3'].forEach(function(k) {
         if (!vdata[k]) return;
         var item = document.createElement('div');
         item.className = 'sk-modal-benefit';
@@ -542,7 +425,7 @@ function initAfterRender() {
     if (foot) {
       foot.innerHTML = '';
       var a = document.createElement('a');
-      a.href = '#contact-form';
+      a.href        = '#contact-form';
       a.className   = avail ? 'sk-modal-apply' : 'sk-modal-notify';
       a.textContent = avail ? t.modal_apply    : t.modal_notify;
       a.addEventListener('click', closePopup);
@@ -563,19 +446,84 @@ function initAfterRender() {
     btn.addEventListener('click', function(e) { e.stopPropagation(); openPopup(btn.closest('.sk-row')); });
   });
   if (modalClose) modalClose.addEventListener('click', closePopup);
-  if (backdrop) backdrop.addEventListener('click', function(e) { if (e.target === backdrop) closePopup(); });
+  if (backdrop)   backdrop.addEventListener('click', function(e) { if (e.target === backdrop) closePopup(); });
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closePopup(); });
 }
 
+// ── Language ──────────────────────────────────────────────────────────────────
+function setLanguage(lang) {
+  var data = TRANSLATIONS[lang] || TRANSLATIONS.pl;
+  currentLang = lang;
+
+  document.querySelectorAll('[data-i18n]').forEach(function(el) {
+    if (el.querySelector('[data-i18n]')) return;
+    var key = el.getAttribute('data-i18n');
+    if (data[key] !== undefined) el.textContent = data[key];
+  });
+
+  document.querySelectorAll('.sk-row').forEach(function(row) {
+    var vid = row.dataset.vacancyId;
+    var v   = (vid && VACANCIES[vid] && VACANCIES[vid][lang]) ? VACANCIES[vid][lang] : null;
+
+    if (v) {
+      var titleEl = row.querySelector('.sk-row-title'); if (titleEl) titleEl.textContent = v.title;
+      var metaEl  = row.querySelector('.sk-row-meta');  if (metaEl)  metaEl.textContent  = v.salary + ' · ' + v.type;
+      var locEl   = row.querySelector('.sk-row-location'); if (locEl) locEl.textContent  = '📍 ' + v.location;
+    }
+
+    var statusEl = row.querySelector('.sk-status');
+    if (statusEl) statusEl.textContent = row.dataset.available === 'true' ? data.status_active : data.status_inactive;
+
+    var badgeEl = row.querySelector('.sk-row-badge');
+    if (badgeEl) badgeEl.textContent = getCatLabel(row.dataset.cat, lang);
+
+    var detailsBtn = row.querySelector('.sk-details-btn');
+    if (detailsBtn) detailsBtn.textContent = data.btn_details;
+
+    var applyBtn = row.querySelector('.sk-row-btn');
+    if (applyBtn) applyBtn.textContent = row.dataset.available === 'true' ? data.btn_apply_short : data.btn_register;
+  });
+
+  document.querySelectorAll('.sk-filter').forEach(function(btn) {
+    var cat = btn.dataset.cat;
+    btn.textContent = cat === 'all' ? data.filter_all : getCatLabel(cat, lang);
+  });
+
+  var noRes = document.getElementById('skNoResults');
+  if (noRes) noRes.textContent = data.no_results;
+
+  var label = document.getElementById('langLabel');
+  if (label) label.textContent = lang.toUpperCase();
+  try { localStorage.setItem('lang', lang); } catch(e) {}
+  var dd = document.getElementById('langMenu');
+  if (dd) dd.style.display = 'none';
+
+  if (typeof window.skBuildCarousel === 'function') window.skBuildCarousel();
+}
+
+function toggleLangDropdown(e) {
+  e.stopPropagation();
+  var dd = document.getElementById('langMenu');
+  if (dd) dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+window.addEventListener('click', function() {
+  var dd = document.getElementById('langMenu');
+  if (dd) dd.style.display = 'none';
+});
+window.setLanguage        = setLanguage;
+window.setLang            = setLanguage;
+window.toggleLangDropdown = toggleLangDropdown;
+
+// ── DOMContentLoaded ──────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', function() {
 
-  /* 1. Language */
+  /* Language */
   var saved = 'pl';
   try { saved = localStorage.getItem('lang') || 'pl'; } catch(e) {}
   currentLang = saved;
   setLanguage(saved);
 
-  /* 2. Header scroll */
+  /* Header scroll */
   var hdr = document.getElementById('mainHeader');
   if (hdr) {
     window.addEventListener('scroll', function() {
@@ -584,7 +532,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  /* 3. Mobile menu */
+  /* Mobile menu */
   var toggle  = document.getElementById('mobileToggle');
   var navMenu = document.getElementById('navMenu');
   function openMenu() {
@@ -603,12 +551,27 @@ document.addEventListener('DOMContentLoaded', function() {
     navMenu.classList.remove('open'); toggle.classList.remove('is-open');
     document.body.style.overflow = '';
   }
-  if (toggle) toggle.addEventListener('click', function() {
-    navMenu.classList.contains('open') ? closeMenu() : openMenu();
-  });
+  if (toggle)  toggle.addEventListener('click', function() { navMenu.classList.contains('open') ? closeMenu() : openMenu(); });
   if (navMenu) navMenu.querySelectorAll('a').forEach(function(a) { a.addEventListener('click', closeMenu); });
 
-  /* 4. Contact form */
+  /* Filter buttons */
+  document.querySelectorAll('.sk-filter').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var cat = btn.dataset.cat;
+      document.querySelectorAll('.sk-filter').forEach(function(b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      var count = 0;
+      document.querySelectorAll('.sk-row').forEach(function(row) {
+        var show = cat === 'all' || row.dataset.cat === cat;
+        row.style.display = show ? 'flex' : 'none';
+        if (show) count++;
+      });
+      var nr = document.getElementById('skNoResults');
+      if (nr) nr.style.display = count === 0 ? 'block' : 'none';
+    });
+  });
+
+  /* Contact form */
   var FORM_URL   = 'https://script.google.com/macros/s/AKfycbzfuANduorYN8_uOzeV5xMshp3_kozG93FA6CvADGpeT9s_EkY4QLJK8jn6Kq3Zbg_J8A/exec';
   var form       = document.getElementById('skForm');
   var successBox = document.getElementById('skSuccess');
@@ -621,12 +584,12 @@ document.addEventListener('DOMContentLoaded', function() {
       var data = new FormData(form);
       data.append('Timestamp', new Date().toLocaleString('pl-PL'));
       data.append('Język', currentLang.toUpperCase());
-      fetch(FORM_URL, { method:'POST', body:data })
+      fetch(FORM_URL, { method: 'POST', body: data })
         .then(function() { form.style.display = 'none'; if (successBox) successBox.style.display = 'block'; })
         .catch(function() { btn.textContent = orig; btn.disabled = false; alert('Coś poszło nie tak. Spróbuj ponownie.'); });
     });
   }
 
-  /* 5. Fetch vacancies from Google Sheets and render everything */
+  /* Fetch vacancies and render everything */
   fetchAndRender();
 });

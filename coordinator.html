@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordinator — Sadykov Group</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/coordinator.css">
+</head>
+<body>
+
+  <!-- Password overlay -->
+  <div class="pw-overlay" id="pwOverlay">
+    <div class="pw-card">
+      <img src="images/Ресурс 4 2 (1) 1 (1).png" alt="Sadykov Group" class="pw-logo">
+      <h2>Coordinator Access</h2>
+      <input type="password" id="pwInput" placeholder="Enter password" autocomplete="current-password">
+      <p class="pw-error" id="pwError"></p>
+      <button onclick="checkPassword()">Enter</button>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="co-wrap" id="mainContent" style="display:none">
+
+    <header class="co-header">
+      <a href="index.html"><img src="images/Ресурс 4 2 (1) 1 (1).png" alt="Sadykov Group" class="co-logo"></a>
+      <div class="co-tabs">
+        <button class="co-tab is-active" onclick="switchTab('add')">➕ Добавить</button>
+        <button class="co-tab" onclick="switchTab('edit')">✏️ Редактировать</button>
+      </div>
+      <a href="wakaty.html" class="co-preview-btn" target="_blank">Wakaty →</a>
+    </header>
+
+    <!-- ── ADD TAB ── -->
+    <div id="addTab">
+      <form class="co-form" id="vacancyForm">
+
+        <div class="co-card">
+          <h2 class="co-card-title">Фото вакансии</h2>
+          <div class="co-image-upload">
+            <input type="file" id="imageInput" accept="image/*" hidden>
+            <div class="co-image-placeholder" id="imagePlaceholder" onclick="document.getElementById('imageInput').click()">
+              <span class="co-upload-icon">📷</span>
+              <p>Нажмите чтобы загрузить фото</p>
+            </div>
+            <img id="imagePreview" class="co-image-preview" style="display:none" alt="Preview">
+            <button type="button" class="co-change-img" id="changeImgBtn" style="display:none" onclick="document.getElementById('imageInput').click()">Изменить фото</button>
+          </div>
+        </div>
+
+        <div class="co-card">
+          <h2 class="co-card-title">Основная информация</h2>
+          <div class="co-field">
+            <label>Название вакансии *</label>
+            <input type="text" name="title_ru" required placeholder="Дорожный работник">
+          </div>
+          <div class="co-row">
+            <div class="co-field">
+              <label>Категория *</label>
+              <select name="category" required>
+                <option value="">Выберите категорию</option>
+                <option value="budowa">Строительство (Budowa)</option>
+                <option value="produkcja">Производство (Produkcja)</option>
+                <option value="magazyn">Склад (Magazyn)</option>
+                <option value="inne">Другое (Inne)</option>
+              </select>
+            </div>
+            <div class="co-field co-field--toggle">
+              <label>Доступна</label>
+              <label class="co-toggle">
+                <input type="checkbox" name="available_cb" checked>
+                <span class="co-toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="co-row">
+            <div class="co-field">
+              <label>Зарплата *</label>
+              <input type="text" name="salary_ru" required placeholder="29 зл/ч нетто">
+            </div>
+            <div class="co-field">
+              <label>Местоположение *</label>
+              <input type="text" name="location_ru" required placeholder="Małkinia Górna (80 км от Варшавы)">
+            </div>
+          </div>
+          <div class="co-field">
+            <label>График / часы *</label>
+            <input type="text" name="type_ru" required placeholder="12ч/день, 6 дней">
+          </div>
+        </div>
+
+        <div class="co-card">
+          <h2 class="co-card-title">Преимущества (до 3)</h2>
+          <div class="co-field">
+            <label>Преимущество 1</label>
+            <input type="text" name="b1_ru" placeholder="Бесплатное жильё">
+          </div>
+          <div class="co-field">
+            <label>Преимущество 2</label>
+            <input type="text" name="b2_ru" placeholder="Бесплатный горячий обед">
+          </div>
+          <div class="co-field">
+            <label>Преимущество 3</label>
+            <input type="text" name="b3_ru" placeholder="Бесплатный довоз до работы">
+          </div>
+        </div>
+
+        <div class="co-card">
+          <h2 class="co-card-title">Описание вакансии</h2>
+          <div class="co-field">
+            <label>Полное описание *</label>
+            <textarea name="desc_ru" required rows="5" placeholder="Подробно опишите вакансию..."></textarea>
+          </div>
+        </div>
+
+        <div class="co-actions">
+          <p class="co-note">Перевод на польский и английский выполняется автоматически.</p>
+          <button type="submit" class="co-submit" id="submitBtn">Добавить вакансию</button>
+        </div>
+      </form>
+
+      <div class="co-success" id="successMsg" style="display:none">
+        <div class="co-success-icon">✅</div>
+        <h2>Вакансия добавлена!</h2>
+        <p>Переведена и сохранена в таблицу.</p>
+        <div class="co-success-actions">
+          <button onclick="resetForm()">Добавить ещё</button>
+          <a href="wakaty.html" target="_blank">Открыть Wakaty →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EDIT TAB ── -->
+    <div id="editTab" style="display:none">
+
+      <!-- Vacancy picker -->
+      <div class="co-card">
+        <h2 class="co-card-title">Выберите вакансию для редактирования</h2>
+        <div id="vacancyPicker" class="co-picker">
+          <p class="co-picker-loading">Загрузка вакансий...</p>
+        </div>
+      </div>
+
+      <!-- Edit form — hidden until a vacancy is selected -->
+      <form class="co-form" id="editForm" style="display:none">
+        <input type="hidden" id="editVacancyId">
+
+        <div class="co-card">
+          <h2 class="co-card-title">Основная информация</h2>
+          <div class="co-field">
+            <label>Название вакансии *</label>
+            <input type="text" id="edit_title_ru" required placeholder="Дорожный работник">
+          </div>
+          <div class="co-row">
+            <div class="co-field">
+              <label>Категория *</label>
+              <select id="edit_category" required>
+                <option value="">Выберите категорию</option>
+                <option value="budowa">Строительство (Budowa)</option>
+                <option value="produkcja">Производство (Produkcja)</option>
+                <option value="magazyn">Склад (Magazyn)</option>
+                <option value="inne">Другое (Inne)</option>
+              </select>
+            </div>
+            <div class="co-field co-field--toggle">
+              <label>Доступна</label>
+              <label class="co-toggle">
+                <input type="checkbox" id="edit_available">
+                <span class="co-toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="co-row">
+            <div class="co-field">
+              <label>Зарплата *</label>
+              <input type="text" id="edit_salary_ru" required placeholder="29 зл/ч нетто">
+            </div>
+            <div class="co-field">
+              <label>Местоположение *</label>
+              <input type="text" id="edit_location_ru" required placeholder="Małkinia Górna">
+            </div>
+          </div>
+          <div class="co-field">
+            <label>График / часы *</label>
+            <input type="text" id="edit_type_ru" required placeholder="12ч/день, 6 дней">
+          </div>
+        </div>
+
+        <div class="co-card">
+          <h2 class="co-card-title">Преимущества (до 3)</h2>
+          <div class="co-field">
+            <label>Преимущество 1</label>
+            <input type="text" id="edit_b1_ru" placeholder="Бесплатное жильё">
+          </div>
+          <div class="co-field">
+            <label>Преимущество 2</label>
+            <input type="text" id="edit_b2_ru" placeholder="Бесплатный горячий обед">
+          </div>
+          <div class="co-field">
+            <label>Преимущество 3</label>
+            <input type="text" id="edit_b3_ru" placeholder="Бесплатный довоз до работы">
+          </div>
+        </div>
+
+        <div class="co-card">
+          <h2 class="co-card-title">Описание вакансии</h2>
+          <div class="co-field">
+            <label>Полное описание *</label>
+            <textarea id="edit_desc_ru" required rows="5" placeholder="Подробно опишите вакансию..."></textarea>
+          </div>
+        </div>
+
+        <div class="co-actions">
+          <button type="button" class="co-delete" id="deleteBtn" onclick="deleteVacancy()">🗑️ Удалить</button>
+          <p class="co-note">Перевод обновится автоматически при сохранении.</p>
+          <button type="submit" class="co-submit" id="editSubmitBtn">Сохранить изменения</button>
+        </div>
+      </form>
+
+      <div class="co-success" id="editSuccessMsg" style="display:none">
+        <div class="co-success-icon">✅</div>
+        <h2>Изменения сохранены!</h2>
+        <p>Вакансия обновлена и переведена.</p>
+        <div class="co-success-actions">
+          <button onclick="resetEdit()">Редактировать другую</button>
+          <a href="wakaty.html" target="_blank">Открыть Wakaty →</a>
+        </div>
+      </div>
+
+      <div class="co-success" id="deleteSuccessMsg" style="display:none">
+        <div class="co-success-icon">🗑️</div>
+        <h2>Вакансия удалена!</h2>
+        <p>Вакансия полностью удалена из базы данных.</p>
+        <div class="co-success-actions">
+          <button onclick="resetEdit()">Назад к списку</button>
+          <a href="wakaty.html" target="_blank">Открыть Wakaty →</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="js/coordinator.js"></script>
+</body>
+</html>
