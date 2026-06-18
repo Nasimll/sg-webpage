@@ -779,7 +779,6 @@ color: var(--green);
   .footer-logo img { height: 70px; }
 }
  
-<<<<<<< HEAD
 /* Filter bar */
 .sk-filters {
   display: flex;
@@ -813,20 +812,6 @@ color: var(--green);
   color: #fff;
 }
 
-/* Loading & error states */
-.sk-loading,
-.sk-load-error {
-  text-align: center;
-  padding: 60px 20px;
-  font-size: 1rem;
-  color: var(--muted);
-  width: 100%;
-}
-
-.sk-load-error {
-  color: #c0392b;
-}
-=======
 /* Loading animation */
 .sk-loading-wrap {
   display: flex;
@@ -836,6 +821,7 @@ color: var(--green);
   padding: 80px 20px;
   gap: 20px;
   width: 100%;
+  text-align: center;
 }
 
 .sk-spinner {
@@ -855,11 +841,13 @@ color: var(--green);
   font-size: 0.95rem;
   color: var(--muted);
   letter-spacing: 0.02em;
+  text-align: center;
 }
 
 .sk-load-error {
   font-size: 0.95rem;
   color: #c0392b;
+  text-align: center;
 }
 
 /* Coordinator button in hero */
@@ -885,4 +873,3 @@ color: var(--green);
   color: var(--lime);
   border-color: var(--lime);
 }
->>>>>>> a2f1544 (Add delete vacancy feature to coordinator panel)
