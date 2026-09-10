@@ -12,14 +12,14 @@
 
 
   "hero_title": "Legalna praca w Polsce",
-  "hero_title_g": "dla obywateli krajów WNP",
-  "hero_desc": "Pomagamy obywatelom Azji Środkowej znaleźć oficjalną pracę w Polsce z umową o pracę, zezwoleniem na pracę i pełną obsługą",
+  "hero_title_g": "dla każdego cudzoziemca",
+  "hero_desc": "Pomagamy każdemu cudzoziemcowi znaleźć oficjalną pracę w Polsce — z umową o pracę, zezwoleniem na pracę i pełną obsługą",
   "btn_find_job": "Znajdź pracę",
   "btn_find_employees": "Dla pracodawców",
 
 
-  "about_title": "Zatrudnienie cudzoziemców w Polsce — legalnie i bezpiecznie",
-  "about_desc": "Specjalizujemy się w legalnym zatrudnieniu obywateli Uzbekistanu, Tadżykistanu, Kirgistanu i innych krajów WNP. Od 2018 roku ponad 10000 osób znalazło pracę w Polsce przez naszą agencję — z oficjalną umową, ubezpieczeniem i bez ukrytych opłat",
+  "about_title": "Legalne i bezpieczne zatrudnienie w Polsce dla cudzoziemców",
+  "about_desc": "Specjalizujemy się w legalnym zatrudnieniu cudzoziemców w Polsce. Od 2018 roku ponad 10000 osób znalazło pracę w Polsce przez naszą agencję — z oficjalną umową, ubezpieczeniem i bez ukrytych opłat",
   "card_1": "Chcesz legalnie pracować w Polsce?",
   "card_2": "Potrzebujesz pomocy z legalizacją pobytu w Polsce?",
   "card_3": "Szukasz zagranicznych pracowników dla swojej firmy?",
@@ -27,28 +27,28 @@
 
   "timeline_title": "Nasze doświadczenie i przewagi",
   "timeline_2022": "Założenie agencji i rozpoczęcie działalności na polskim rynku",
-  "timeline_2023": "Ponad 1000 obywateli WNP skutecznie zatrudnionych w Polsce",
+  "timeline_2023": "Ponad 1000 cudzoziemców skutecznie zatrudnionych w Polsce",
   "timeline_2024": "Rozszerzenie usług i uruchomienie działu legalizacji",
   "timeline_2025": "Rozwój usług online i uproszczenie procesu składania wniosków z zagranicy",
 
 
   "services_title": "Usługi agencji pośrednictwa pracy SADYKOV GROUP",
   "services_1": "Praca w fabrykach w Polsce",
-  "services_1_desc": "Zatrudnienie w sprawdzonych zakładach w Polsce z oficjalną umową, stabilnym wynagrodzeniem i przestrzeganiem polskiego prawa pracy — dla obywateli Uzbekistanu, Tadżykistanu, Kirgistanu i krajów WNP",
+  "services_1_desc": "Zatrudnienie w sprawdzonych zakładach w Polsce z oficjalną umową, stabilnym wynagrodzeniem i przestrzeganiem polskiego prawa pracy — dla cudzoziemców",
   "services_2": "Praca w magazynach i na produkcji w Polsce",
   "services_2_desc": "Oferty pracy w dużych centrach logistycznych i na liniach produkcyjnych w całej Polsce. Oficjalne zatrudnienie, możliwość rozwoju kariery i długoterminowej współpracy",
   "services_3": "Legalizacja pobytu i pracy w Polsce",
-  "services_3_desc": "Pełne wsparcie w procesie legalizacji dla cudzoziemców: karta pobytu, zezwolenie na pracę, łączenie rodzin i inne procedury prawne w Polsce",
+  "services_3_desc": "Pełne wsparcie w procesie legalizacji: karta pobytu, zezwolenie na pracę, łączenie rodzin i inne procedury legalizacyjne w Polsce",
   "services_4": "Wymiana zagranicznego prawa jazdy na polskie",
-  "services_4_desc": "Pomoc w wymianie prawa jazdy z Uzbekistanu, Tadżykistanu, Kirgistanu lub innego kraju WNP na polskie — szybko i bez zbędnych formalności",
+  "services_4_desc": "Pomoc w wymianie zagranicznego prawa jazdy na polskie — szybko i bez zbędnych formalności",
   "services_5": "Outsourcing HR",
   "services_5_desc": "Kompleksowa obsługa rekrutacji zagranicznych pracowników, przygotowania dokumentów i zarządzania zasobami ludzkimi dla polskich pracodawców",
   "services_6": "Audyt i weryfikacja",
-  "services_6_desc": "Sprawdzenie legalności zatrudnienia pracowników zagranicznych w Państwa firmie, zgodnie z nowymi i starymi przepisami prawa polskiego, w celu identyfikacji i eliminacji naruszeń",
+  "services_6_desc": "Sprawdzenie legalności zatrudnienia pracowników zagranicznych w Państwa firmie, zgodnie z obowiązującymi przepisami polskimi, w celu identyfikacji i eliminacji naruszeń",
 
 
   "statistics_title": "Nasze osiągnięcia",
-  "stats_1": "Obywateli WNP zatrudnionych w Polsce",
+  "stats_1": "Cudzoziemców zatrudnionych w Polsce",
   "stats_2": "Polskich pracodawców nam ufa",
   "stats_3": "Skutecznych procesów legalizacji",
   "stats_4": "Aktualnych ofert pracy w Polsce miesięcznie",
@@ -59,7 +59,7 @@
 
   "pricing_title": "Pakiety usług",
   "pricing_card_1_title": "Pomoc w zatrudnieniu",
-  "pricing_card_1_price": "Bez przedpłaty",
+  "pricing_card_1_price": "Bezpłatnie",
   "pricing_card_1_1": "Dostęp do aktualnych i sprawdzonych ofert pracy w Polsce",
   "pricing_card_1_2": "Konsultacja w zakresie zatrudnienia dla cudzoziemców",
   "pricing_card_1_3": "Pomoc w przygotowaniu dokumentów do pracy w Polsce",
@@ -78,7 +78,7 @@
   "pricing_card_3_1": "Rekrutacja stała i tymczasowa zagranicznych pracowników",
   "pricing_card_3_2": "Pełna obsługa zagranicznych pracowników",
   "pricing_card_3_3": "Outsourcing legalizacji i zatrudnienia",
-  "pricing_card_3_4": "Audyt prawny i konsultacje",
+  "pricing_card_3_4": "Audyt legalizacyjny i konsultacje",
 
 
   "testimonials_title": "Opinie naszych klientów",
@@ -97,7 +97,7 @@
   "contact_subject": "Wybrana usługa",
   "subject_option_1": "Zatrudnienie",
   "subject_option_2": "Legalizacja",
-  "subject_option_3": "Konsultacja prawna",
+  "subject_option_3": "Konsultacja ds. legalizacji",
   "subject_option_4": "Pomoc mieszkaniowa",
   "subject_option_5": "Inne",
   "contact_message": "Wiadomość",
@@ -114,7 +114,7 @@
   "contact_option_placeholder": "Wybierz usługę",
   "contact_option_1": "Zatrudnienie",
   "contact_option_2": "Legalizacja",
-  "contact_option_3": "Konsultacja",
+  "contact_option_3": "Konsultacja ds. legalizacji",
   "contact_option_4": "Pomoc mieszkaniowa",
   "contact_option_5": "Inne",
   "contact_label_message": "Wiadomość",
@@ -124,7 +124,7 @@
 
 
   "faq_title": "Najczęściej zadawane pytania",
-  "faq_1_q": "Jak obywatel Uzbekistanu, Tadżykistanu lub Kirgistanu może znaleźć pracę w Polsce?",
+  "faq_1_q": "Jak cudzoziemiec może znaleźć pracę w Polsce?",
   "faq_1_a": "Skontaktuj się z naszą agencją — dobierzemy ofertę, pomożemy z dokumentami i podpiszemy oficjalną umowę. Średnio proces trwa od 1 do 3 dni",
   "faq_2_q": "Czy pomagacie z legalizacją pobytu w Polsce?",
   "faq_2_a": "Tak, oferujemy pełne wsparcie na wszystkich etapach legalizacji: karta pobytu, zezwolenie na pracę i kontakty z polskimi organami państwowymi",
@@ -132,8 +132,8 @@
   "faq_3_a": "Zazwyczaj wystarczy paszport. Pozostałe dokumenty pomagamy załatwić na miejscu — szczegóły omówimy podczas bezpłatnej konsultacji",
   "faq_4_q": "Czy można pracować w Polsce bez znajomości języka polskiego?",
   "faq_4_a": "Tak, większość naszych ofert nie wymaga znajomości języka polskiego. Dobieramy stanowiska specjalnie z uwzględnieniem tego faktu",
-  "faq_5_q": "Ile kosztuje zatrudnienie przez waszą agencję?",
-  "faq_5_a": "Zatrudnienie odbywa się bez przedpłaty. Opłata jest możliwa dopiero po podjęciu pracy",
+  "faq_5_q": "Czy mogę złożyć wniosek z zagranicy, jeszcze przed przyjazdem do Polski?",
+  "faq_5_a": "Tak — proces można rozpocząć zdalnie. Pomożemy wcześniej przygotować ofertę pracy i dokumenty legalizacyjne, aby wszystko było gotowe na Twój przyjazd do Polski",
 
 
   "partners_title": "Nasi partnerzy",
@@ -143,6 +143,11 @@
   "footer_quick_links": "Nawigacja",
   "footer_contact": "Kontakt",
   "footer_follow": "Obserwuj nas",
+  "footer_legal": "Informacje prawne",
+  "footer_link_privacy": "Polityka prywatności",
+  "footer_link_terms": "Regulamin",
+  "footer_link_cookies": "Polityka cookies",
+  "footer_link_cookie_settings": "Ustawienia cookies",
   "footer_copyright": "© 2025 Sadykov Group. Wszelkie prawa zastrzeżone.",
 
 
@@ -150,9 +155,9 @@
   "blog_cat_1": "Legalizacja",
   "blog_cat_2": "Zatrudnienie",
   "blog_cat_3": "Porady",
-  "blog_1_title": "Jak uzyskać zezwolenie na pracę w Polsce jako obywatel Uzbekistanu lub Tadżykistanu?",
-  "blog_2_title": "Najlepsze oferty pracy w Polsce dla obywateli krajów WNP w 2025 roku",
-  "blog_3_title": "Co warto wiedzieć przed wyjazdem do pracy w Polsce z Azji Środkowej?",
+  "blog_1_title": "Jak cudzoziemiec może uzyskać zezwolenie na pracę w Polsce?",
+  "blog_2_title": "Najlepsze oferty pracy w Polsce dla cudzoziemców w 2025 roku",
+  "blog_3_title": "Co warto wiedzieć przed wyjazdem do pracy w Polsce?",
   "data-last": "Czytaj więcej",
 
 

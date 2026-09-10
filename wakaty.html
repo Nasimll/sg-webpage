@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sadykov Group — Wakaty</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="preload" href="images/logo-safed.png" as="image">
-<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<!-- Inter is self-hosted (fonts/) instead of loaded from Google's CDN, so no visitor IP is shared with Google just to render the page -->
+<link rel="stylesheet" href="fonts/inter.css">
 <link rel="stylesheet" href="css/stylewak.css">
 <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
+<!-- Google Analytics is only loaded after cookie consent — see js/consent.js -->
+<script src="js/consent.js" defer></script>
 </head>
 <body>
 
@@ -36,7 +36,7 @@
           <li><a href="#contact-form" class="active" data-i18n="nav_vacancies">Вакансии</a></li>
         </ul>
       </nav>
-      <div class="lang-switcher" onclick="toggleLangDropdown(event)">
+      <div class="lang-switcher" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-label="Change language" onclick="toggleLangDropdown(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleLangDropdown(event);}">
         <div class="lang-select" id="langLabel">🌐PL</div>
         <div class="lang-dropdown" id="langMenu">
           <button onclick="setLanguage('en');event.stopPropagation()">🇬🇧 EN</button>
@@ -47,7 +47,7 @@
       <div class="header-cta">
         <a href="#contact-form" class="btn-outline" data-i18n="nav_cta">Kontakt</a>
       </div>
-      <div class="mobile-menu-toggle" id="mobileToggle">
+      <div class="mobile-menu-toggle" id="mobileToggle" role="button" tabindex="0" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navMenu">
         <span></span><span></span><span></span>
       </div>
     </div>
@@ -58,10 +58,10 @@
 <div class="sk-hero">
   <p class="sk-hero-eyebrow" data-i18n="hero_eyebrow">Aktualne oferty pracy</p>
   <h1>
-    <span data-i18n="hero_title">Zatrudnienie cudzoziemców w Polsce — </span>
+    <span data-i18n="hero_title">Praca dla cudzoziemców w Polsce — </span>
     <em data-i18n="hero_title_accent">legalnie i bezpiecznie</em>
   </h1>
-  <p class="sk-hero-sub" data-i18n="hero_sub">Pomagamy obywatelom Uzbekistanu, Tadżykistanu, Kirgistanu i innych krajów WNP znaleźć legalną pracę w Polsce.</p>
+  <p class="sk-hero-sub" data-i18n="hero_sub">Pomagamy cudzoziemcom znaleźć legalną pracę w Polsce.</p>
   <a href="coordinator.html" class="co-access-btn">⚙ Coordinator</a>
 </div>
 
@@ -76,8 +76,8 @@
       <p data-i18n="carousel_hint">Najedź na kartę, aby zobaczyć szczegóły</p>
     </div>
     <div class="sk-carousel-controls">
-      <button class="sk-arrow" id="skPrev">‹</button>
-      <button class="sk-arrow" id="skNext">›</button>
+      <button class="sk-arrow" id="skPrev" aria-label="Previous offer">‹</button>
+      <button class="sk-arrow" id="skNext" aria-label="Next offer">›</button>
     </div>
     <div class="sk-carousel-viewport">
       <div class="sk-carousel-track" id="skTrack"></div>
@@ -211,7 +211,7 @@
     data-b1="Zakwaterowanie 500 zł/mies" data-b2="Odzież robocza zapewniona" data-b3="Transport firmy"
     data-desc="Мужчины до 50 лет, русскоязычные, с опытом на разделке мяса. Разделка и обработка мяса дичи. 10-11 часов в день с 6:00, ПН-ПТ. Субботы 7-8 ч. Минимум 220 часов в месяц.">
     <div class="sk-row-info">
-      <div class="sk-row-tags">
+      <div class="sk-row-tagNNs">
         <span class="sk-row-badge">Produkcja</span>
         <span class="sk-row-location">📍 Kostrzyn nad Odrą</span>
         <span class="sk-status sk-status--open">● Aktywna</span>
@@ -732,8 +732,11 @@
         </div>
       </div>
       <div class="sk-form-submit">
+        <div class="sk-consent">
+          <input type="checkbox" id="skPrivacy" name="privacy" required>
+          <label for="skPrivacy"><a class="sk-form-note" data-i18n="form_note" href="privacy-policy.html">*Zgadzam się na przetwarzanie danych osobowych zgodnie z polityką prywatności.</a></label>
+        </div>
         <button type="submit" class="sk-submit-btn" data-i18n="form_submit">Wyślij wniosek</button>
-        <a class="sk-form-note" data-i18n="form_note" href="privacy-policy.html">*Zgadzam się na przetwarzanie danych osobowych zgodnie z polityką prywatności.</a>
       </div>
     </form>
     <div class="sk-form-success" id="skSuccess">
@@ -748,7 +751,7 @@
 <!-- POPUP MODAL -->
 <div class="sk-modal-backdrop" id="skBackdrop">
   <div class="sk-modal" role="dialog" aria-modal="true">
-    <button class="sk-modal-close" id="skModalClose">✕</button>
+    <button class="sk-modal-close" id="skModalClose" aria-label="Close">✕</button>
     <div class="sk-modal-cover">
       <img id="skModalImg" src="" alt="">
       <div class="sk-modal-cover-overlay"></div>
@@ -816,10 +819,20 @@
             <a href="https://t.me/Sadykov_Group" aria-label="Telegram"><i class="fab fa-telegram"></i></a>
           </div>
         </div>
+        <div class="footer-column">
+          <h3 data-i18n="footer_legal">Legal</h3>
+          <ul>
+            <li><a href="privacy-policy.html" data-i18n="footer_link_privacy">Privacy Policy</a></li>
+            <li><a href="terms-and-conditions.html" data-i18n="footer_link_terms">Terms &amp; Conditions</a></li>
+            <li><a href="cookie-policy.html" data-i18n="footer_link_cookies">Cookie Policy</a></li>
+            <li><a href="#" onclick="window.sgReopenCookieBanner && window.sgReopenCookieBanner(event)" data-i18n="footer_link_cookie_settings">Cookie Settings</a></li>
+          </ul>
+        </div>
       </div>
     </div>
     <div class="footer-bottom">
       <p data-i18n="footer_copyright">&copy; 2025 Sadykov Group. All Rights Reserved.</p>
+      <p class="footer-legal-entity">Sadykov Group sp. z o.o. · ul. Cyprysowa 22, Warszawa, Polska · NIP: 8393231691 · KRS: 0000984968 · REGON: 522855453</p>
     </div>
   </div>
 </footer>

@@ -12,14 +12,14 @@
 
 
   "hero_title": "Legal Work in Poland",
-  "hero_title_g": "for CIS Countries",
-  "hero_desc": "We help Central Asian citizens find official employment in Poland with a work contract, work permit, and full support",
+  "hero_title_g": "for Every Foreigner",
+  "hero_desc": "We help every foreigner find official employment in Poland — with a work contract, work permit, and full support",
   "btn_find_job": "Find a Job",
   "btn_find_employees": "For Employers",
 
 
-  "about_title": "Employment of Foreign Nationals in Poland — Legally and Safely",
-  "about_desc": "We specialize in legal employment for citizens of Uzbekistan, Tajikistan, Kyrgyzstan, and other CIS countries. Since 2018, over 10,000 people have found work in Poland through our agency — with an official contract, insurance, and no hidden fees",
+  "about_title": "Legal and Safe Employment in Poland for Foreigners",
+  "about_desc": "We specialize in legal employment in Poland for foreigners. Since 2018, over 10,000 people have found work in Poland through our agency — with an official contract, insurance, and no hidden fees",
   "card_1": "Want to work legally in Poland?",
   "card_2": "Need help with residence legalization in Poland?",
   "card_3": "Looking for foreign workers for your company?",
@@ -27,28 +27,28 @@
 
   "timeline_title": "Our Experience and Advantages",
   "timeline_2022": "Agency founded and operations launched on the Polish market",
-  "timeline_2023": "Over 1,000 CIS citizens successfully employed in Poland",
+  "timeline_2023": "Over 1,000 foreigners successfully employed in Poland",
   "timeline_2024": "Service expansion and launch of the legalization department",
   "timeline_2025": "Development of online services and simplified application process from abroad",
 
 
   "services_title": "Services of the SADYKOV GROUP Employment Agency",
   "services_1": "Factory Jobs in Poland",
-  "services_1_desc": "Employment at trusted enterprises in Poland with official contracts, stable wages, and full compliance with Polish labor law — for citizens of Uzbekistan, Tajikistan, Kyrgyzstan and CIS countries",
+  "services_1_desc": "Employment at trusted enterprises in Poland with official contracts, stable wages, and full compliance with Polish labor law — for foreigners",
   "services_2": "Warehouse & Production Jobs in Poland",
   "services_2_desc": "Job openings at major logistics centers and production lines across Poland. Official employment, career growth opportunities, and long-term cooperation",
   "services_3": "Residence & Work Legalization in Poland",
-  "services_3_desc": "Full support throughout the legalization process for foreign nationals: residence card, work permit, family reunification, and other legal procedures in Poland",
+  "services_3_desc": "Full support throughout the legalization process: residence card, work permit, family reunification, and other legal procedures in Poland",
   "services_4": "Foreign Driver's License Exchange",
-  "services_4_desc": "Assistance in exchanging a driver's license from Uzbekistan, Tajikistan, or another CIS country for a Polish one — fast and hassle-free",
+  "services_4_desc": "Assistance in exchanging a foreign driver's license for a Polish one — fast and hassle-free",
   "services_5": "HR Outsourcing",
   "services_5_desc": "Comprehensive support for recruiting foreign staff, document preparation, and workforce management for Polish employers",
   "services_6": "Audit & Verification",
-  "services_6_desc": "Verifying the legality of the employment of foreign workers in your company, in accordance with the new and old Polish legislation, in order to identify and eliminate violations",
+  "services_6_desc": "Verifying the legality of the employment of foreign workers in your company, in accordance with current Polish regulations, in order to identify and eliminate violations",
 
 
   "statistics_title": "Our Achievements",
-  "stats_1": "CIS Citizens Employed in Poland",
+  "stats_1": "Foreigners Employed in Poland",
   "stats_2": "Polish Employers Trust Us",
   "stats_3": "Successful Legalization Processes",
   "stats_4": "Active Job Offers in Poland Monthly",
@@ -59,9 +59,9 @@
 
   "pricing_title": "Service Packages",
   "pricing_card_1_title": "Employment Assistance",
-  "pricing_card_1_price": "No Upfront Payment",
+  "pricing_card_1_price": "Free",
   "pricing_card_1_1": "Access to current and verified job offers in Poland",
-  "pricing_card_1_2": "Employment consultation for foreign nationals",
+  "pricing_card_1_2": "Employment consultation for foreigners",
   "pricing_card_1_3": "Assistance with preparing documents to work in Poland",
   "pricing_card_1_4": "Support from application to first working day",
   "pricing_card_2_title": "Full Legalization Package",
@@ -78,7 +78,7 @@
   "pricing_card_3_1": "Permanent and temporary foreign staff recruitment",
   "pricing_card_3_2": "Full foreign employee support",
   "pricing_card_3_3": "Legalization and employment outsourcing",
-  "pricing_card_3_4": "Legal audit and consultations",
+  "pricing_card_3_4": "Legalization audit and consultations",
 
 
   "testimonials_title": "Reviews from Our Clients",
@@ -97,7 +97,7 @@
   "contact_subject": "Selected Service",
   "subject_option_1": "Employment",
   "subject_option_2": "Legalization",
-  "subject_option_3": "Legal Consultation",
+  "subject_option_3": "Legalization Consultation",
   "subject_option_4": "Housing Assistance",
   "subject_option_5": "Other",
   "contact_message": "Message",
@@ -124,7 +124,7 @@
 
 
   "faq_title": "Frequently Asked Questions",
-  "faq_1_q": "How can a citizen of Uzbekistan or Tajikistan find a job in Poland?",
+  "faq_1_q": "How can a foreigner find a job in Poland?",
   "faq_1_a": "Contact our agency — we will find a vacancy, help with documents, and arrange an official contract. On average the process takes 1 to 3 days",
   "faq_2_q": "Do you assist with residence legalization in Poland?",
   "faq_2_a": "Yes, we provide full support at every stage of legalization: residence card, work permit, and interaction with Polish government authorities",
@@ -132,8 +132,8 @@
   "faq_3_a": "Usually a passport is enough. We help arrange the remaining documents on-site — we will explain everything in detail during a free consultation",
   "faq_4_q": "Is it possible to work in Poland without knowing Polish?",
   "faq_4_a": "Yes, most of our job offers do not require knowledge of the Polish language. We specifically select positions with this in mind",
-  "faq_5_q": "How much does employment through your agency cost?",
-  "faq_5_a": "Employment requires no upfront payment. A fee is only possible after you start working",
+  "faq_5_q": "Can I apply from abroad, before arriving in Poland?",
+  "faq_5_a": "Yes — you can start the process remotely. We help arrange your job offer and legalization paperwork in advance, so everything is ready when you land in Poland",
 
 
   "partners_title": "Our Partners",
@@ -143,6 +143,11 @@
   "footer_quick_links": "Navigation",
   "footer_contact": "Contact",
   "footer_follow": "Follow Us",
+  "footer_legal": "Legal",
+  "footer_link_privacy": "Privacy Policy",
+  "footer_link_terms": "Terms & Conditions",
+  "footer_link_cookies": "Cookie Policy",
+  "footer_link_cookie_settings": "Cookie Settings",
   "footer_copyright": "© 2025 Sadykov Group. All rights reserved.",
 
 
@@ -150,9 +155,9 @@
   "blog_cat_1": "Legalization",
   "blog_cat_2": "Employment",
   "blog_cat_3": "Tips",
-  "blog_1_title": "How to Get a Work Permit in Poland as a Citizen of Uzbekistan or Tajikistan?",
-  "blog_2_title": "Best Job Offers in Poland for CIS Citizens in 2025",
-  "blog_3_title": "What You Need to Know Before Moving to Work in Poland from Central Asia?",
+  "blog_1_title": "How to Get a Work Permit in Poland as a Foreigner?",
+  "blog_2_title": "Best Job Offers in Poland for Foreigners in 2025",
+  "blog_3_title": "What You Need to Know Before Moving to Poland for Work?",
   "data-last": "Read More",
 
 

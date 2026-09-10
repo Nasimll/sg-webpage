@@ -5,9 +5,9 @@ var TRANSLATIONS = {
     nav_about:"O nas", nav_faq:"FAQ", nav_contact:"Kontakt",
     nav_reviews:"Opinie", nav_cta:"Kontakt",
     hero_eyebrow:"Aktualne oferty pracy",
-    hero_title:"Zatrudnienie cudzoziemców w Polsce — ",
+    hero_title:"Praca dla cudzoziemców w Polsce — ",
     hero_title_accent:"legalnie i bezpiecznie",
-    hero_sub:"Pomagamy obywatelom Uzbekistanu, Tadżykistanu, Kirgistanu i innych krajów WNP znaleźć legalną pracę w Polsce.",
+    hero_sub:"Pomagamy cudzoziemcom znaleźć legalną pracę w Polsce.",
     carousel_eyebrow:"Wyróżnione oferty", carousel_title:"Najlepsze wakaty dla Ciebie",
     carousel_hint:"Najedź na kartę, aby zobaczyć szczegóły",
     cat_warehouse:"Magazyn", cat_construction:"Budowa", cat_production:"Produkcja", cat_transport:"Transport", cat_other:"Inne",
@@ -27,6 +27,8 @@ var TRANSLATIONS = {
     modal_active:"● Aktywna", modal_inactive:"● Niedostępna",
     modal_apply:"Aplikuj teraz →", modal_notify:"Powiadom mnie gdy pojawi się miejsce",
     footer_quick_links:"Szybkie linki", footer_contact:"Kontakt", footer_follow:"Obserwuj nas",
+    footer_legal:"Informacje prawne", footer_link_privacy:"Polityka prywatności", footer_link_terms:"Regulamin",
+    footer_link_cookies:"Polityka cookies", footer_link_cookie_settings:"Ustawienia cookies",
     footer_copyright:"© 2025 Sadykov Group. Wszelkie prawa zastrzeżone.",
     loading:"Ładowanie ofert pracy...", load_error:"Nie udało się załadować ofert. Odśwież stronę."
   },
@@ -35,9 +37,9 @@ var TRANSLATIONS = {
     nav_about:"О нас", nav_faq:"FAQ", nav_contact:"Контакты",
     nav_reviews:"Отзывы", nav_cta:"Контакты",
     hero_eyebrow:"Актуальные вакансии",
-    hero_title:"Трудоустройство иностранцев в Польше — ",
+    hero_title:"Работа для иностранцев в Польше — ",
     hero_title_accent:"легально и безопасно",
-    hero_sub:"Помогаем гражданам Узбекистана, Таджикистана, Кыргызстана и других стран СНГ найти официальную работу в Польше.",
+    hero_sub:"Помогаем иностранцам найти официальную работу в Польше.",
     carousel_eyebrow:"Избранные вакансии", carousel_title:"Лучшие предложения для вас",
     carousel_hint:"Наведите на карточку, чтобы увидеть детали",
     cat_warehouse:"Склад", cat_construction:"Строительство", cat_production:"Производство", cat_transport:"Транспорт", cat_other:"Другое",
@@ -57,6 +59,8 @@ var TRANSLATIONS = {
     modal_active:"● Активна", modal_inactive:"● Недоступна",
     modal_apply:"Откликнуться →", modal_notify:"Уведомить меня когда появится место",
     footer_quick_links:"Быстрые ссылки", footer_contact:"Контакты", footer_follow:"Мы в соц. сетях",
+    footer_legal:"Правовая информация", footer_link_privacy:"Политика конфиденциальности", footer_link_terms:"Условия использования",
+    footer_link_cookies:"Политика cookie", footer_link_cookie_settings:"Настройки cookie",
     footer_copyright:"© 2025 Sadykov Group. Все права защищены.",
     loading:"Загрузка вакансий...", load_error:"Не удалось загрузить вакансии. Обновите страницу."
   },
@@ -65,9 +69,9 @@ var TRANSLATIONS = {
     nav_about:"About us", nav_faq:"FAQ", nav_contact:"Contact",
     nav_reviews:"Reviews", nav_cta:"Contact us",
     hero_eyebrow:"Current job offers",
-    hero_title:"Employment for foreigners in Poland — ",
+    hero_title:"Work in Poland for Foreigners — ",
     hero_title_accent:"legal and safe",
-    hero_sub:"We help citizens of Uzbekistan, Tajikistan, Kyrgyzstan and other CIS countries find legal work in Poland.",
+    hero_sub:"We help foreigners find legal work in Poland.",
     carousel_eyebrow:"Featured roles", carousel_title:"Best vacancies for you",
     carousel_hint:"Hover a card to see details",
     cat_warehouse:"Warehouse", cat_construction:"Construction", cat_production:"Production", cat_transport:"Transport", cat_other:"Other",
@@ -87,6 +91,8 @@ var TRANSLATIONS = {
     modal_active:"● Active", modal_inactive:"● Unavailable",
     modal_apply:"Apply now →", modal_notify:"Notify me when available",
     footer_quick_links:"Quick links", footer_contact:"Contact", footer_follow:"Follow us",
+    footer_legal:"Legal", footer_link_privacy:"Privacy Policy", footer_link_terms:"Terms & Conditions",
+    footer_link_cookies:"Cookie Policy", footer_link_cookie_settings:"Cookie Settings",
     footer_copyright:"© 2025 Sadykov Group. All Rights Reserved.",
     loading:"Loading offers...", load_error:"Failed to load offers. Please refresh."
   }
@@ -504,11 +510,16 @@ function setLanguage(lang) {
 function toggleLangDropdown(e) {
   e.stopPropagation();
   var dd = document.getElementById('langMenu');
-  if (dd) dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+  var trigger = document.querySelector('.lang-switcher');
+  var isOpen = dd && dd.style.display === 'block';
+  if (dd) dd.style.display = isOpen ? 'none' : 'block';
+  if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
 }
 window.addEventListener('click', function() {
   var dd = document.getElementById('langMenu');
+  var trigger = document.querySelector('.lang-switcher');
   if (dd) dd.style.display = 'none';
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
 });
 window.setLanguage        = setLanguage;
 window.setLang            = setLanguage;
@@ -540,18 +551,27 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!navMenu.querySelector('.nav-close-btn')) {
       var x = document.createElement('button');
       x.className = 'nav-close-btn'; x.textContent = '✕';
+      x.setAttribute('aria-label', 'Close menu');
       x.addEventListener('click', closeMenu);
       navMenu.appendChild(x);
     }
     navMenu.classList.add('open'); toggle.classList.add('is-open');
+    toggle.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
   }
   function closeMenu() {
     if (!navMenu || !toggle) return;
     navMenu.classList.remove('open'); toggle.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   }
-  if (toggle)  toggle.addEventListener('click', function() { navMenu.classList.contains('open') ? closeMenu() : openMenu(); });
+  function toggleMenu() { navMenu.classList.contains('open') ? closeMenu() : openMenu(); }
+  if (toggle) {
+    toggle.addEventListener('click', toggleMenu);
+    toggle.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMenu(); }
+    });
+  }
   if (navMenu) navMenu.querySelectorAll('a').forEach(function(a) { a.addEventListener('click', closeMenu); });
 
   /* Filter buttons */

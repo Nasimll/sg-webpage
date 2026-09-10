@@ -25,7 +25,19 @@ There is no build, lint, or test command.
 | Main landing page | `index.html` | `css/styles.css` | `js/script.js`, `js/asoapp.js` |
 | Public vacancies list | `wakaty.html` | `css/stylewak.css` | `js/jswak.js` |
 | Admin vacancies panel | `vacancies.html` | `css/vacancies.css` | `js/vscript.js` |
-| Privacy policy | `privacy-policy.html` | — | — |
+| Privacy policy | `privacy-policy.html` | inline | — |
+| Terms & Conditions | `terms-and-conditions.html` | inline | — |
+| Cookie policy | `cookie-policy.html` | inline | — |
+
+The three legal pages are each a single trilingual file (Polish/Russian/English sections stacked on one page, matching `privacy-policy.html`'s existing structure) rather than using the site's i18n systems. `§4 Payments and Refunds` in `terms-and-conditions.html` and the `KRS`/`REGON` placeholders in both `privacy-policy.html` and `terms-and-conditions.html` are marked `.placeholder` and need business-owner sign-off before this is treated as final legal copy — it is not a substitute for legal review.
+
+## Cookie Consent
+
+`js/consent.js` shows a cookie-consent banner on first visit and only requests Google Analytics (`gtag.js`) from Google's servers after the visitor accepts — nothing analytics-related loads before that. Consent is stored in `localStorage` under `sg_cookie_consent` (`'granted'` / `'denied'`). Included via `<script src="js/consent.js" defer>` on `index.html`, `wakaty.html`, and the three legal pages. A footer "Cookie Settings" link on `index.html`/`wakaty.html` calls the globally exposed `window.sgReopenCookieBanner()` to let visitors change their choice later. Do not add new tracking scripts outside this gate.
+
+## Fonts
+
+Poppins (`index.html`) and Inter (`wakaty.html`) are self-hosted from `fonts/` (`fonts/poppins.css` / `fonts/inter.css`, `latin`/`latin-ext`/`cyrillic` subsets only) rather than loaded from Google Fonts' CDN, so no visitor IP is shared with Google just to render the page. Do not switch these back to `fonts.googleapis.com` links without re-adding a consent/legal basis for that third-party request.
 
 ## Internationalization (i18n)
 

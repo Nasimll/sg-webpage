@@ -10,6 +10,7 @@
 :root {
     --primary-color: #1E2B20;
     --secondary-color: #9AE66E;
+    --accent-text: #3A7D1F; /* darker shade of --secondary-color for text/icons on light backgrounds — WCAG AA (~5:1) */
     --text-light: #FFFFFF;
     --text-dark: #333333;
     --muted:    #5a5a55;
@@ -21,7 +22,7 @@
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.6;
     color: var(--text-dark);
     background-color: var(--bg-light);
@@ -714,7 +715,7 @@ ul {
 
 .stat-icon {
     font-size: 2.5rem;
-    color: var(--secondary-color);
+    color: var(--accent-text);
     margin-bottom: 15px;
 }
 
@@ -1188,7 +1189,7 @@ ul {
 }
 
 .blog-link:hover {
-    color: var(--secondary-color);
+    color: var(--accent-text);
 }
 
 .blog-link i {
@@ -1228,7 +1229,7 @@ ul {
 }
 
 .faq-toggle {
-    color: var(--secondary-color);
+    color: var(--accent-text);
     font-size: 1.2rem;
 }
 
@@ -1456,6 +1457,12 @@ ul {
     text-align: center;
     padding-top: 20px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer-legal-entity {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.6);
 }
 
 /* Responsive Styles */

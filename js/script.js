@@ -4,20 +4,31 @@ document.addEventListener('DOMContentLoaded', function() {
     const navMenu = document.querySelector('.nav-menu');
     const header = document.querySelector('.header');
 
-    if (mobileMenuToggle) {
-        mobileMenuToggle.addEventListener('click', function() {
-            navMenu.classList.toggle('active');
-            header.classList.remove('transparent');
+    function toggleMobileMenu() {
+        navMenu.classList.toggle('active');
+        header.classList.remove('transparent');
 
-            const spans = this.querySelectorAll('span');
-            if (navMenu.classList.contains('active')) {
-                spans[0].style.transform = 'rotate(45deg) translate(8.5px, 7px)';
-                spans[1].style.opacity = '0';
-                spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
-            } else {
-                spans[0].style.transform = 'none';
-                spans[1].style.opacity = '1';
-                spans[2].style.transform = 'none';
+        const isOpen = navMenu.classList.contains('active');
+        mobileMenuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+        const spans = mobileMenuToggle.querySelectorAll('span');
+        if (isOpen) {
+            spans[0].style.transform = 'rotate(45deg) translate(8.5px, 7px)';
+            spans[1].style.opacity = '0';
+            spans[2].style.transform = 'rotate(-45deg) translate(5px, -5px)';
+        } else {
+            spans[0].style.transform = 'none';
+            spans[1].style.opacity = '1';
+            spans[2].style.transform = 'none';
+        }
+    }
+
+    if (mobileMenuToggle) {
+        mobileMenuToggle.addEventListener('click', toggleMobileMenu);
+        mobileMenuToggle.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleMobileMenu();
             }
         });
     }
@@ -27,6 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!event.target.closest('.mobile-menu-toggle') && !event.target.closest('.nav-menu')) {
             if (navMenu && navMenu.classList.contains('active')) {
                 navMenu.classList.remove('active');
+                mobileMenuToggle.setAttribute('aria-expanded', 'false');
                 const spans = mobileMenuToggle.querySelectorAll('span');
                 spans[0].style.transform = 'none';
                 spans[1].style.opacity = '1';
@@ -42,19 +54,30 @@ document.addEventListener('DOMContentLoaded', function() {
         const question = item.querySelector('.faq-question');
         const toggle = item.querySelector('.faq-toggle');
 
-        question.addEventListener('click', function() {
+        function toggleFaqItem() {
             faqItems.forEach(otherItem => {
                 if (otherItem !== item && otherItem.classList.contains('active')) {
                     otherItem.classList.remove('active');
                     otherItem.querySelector('.faq-toggle i').className = 'fas fa-plus';
+                    otherItem.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
                 }
             });
 
             item.classList.toggle('active');
+            const isOpen = item.classList.contains('active');
+            question.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 
             if (toggle) {
                 const icon = toggle.querySelector('i');
-                icon.className = item.classList.contains('active') ? 'fas fa-minus' : 'fas fa-plus';
+                icon.className = isOpen ? 'fas fa-minus' : 'fas fa-plus';
+            }
+        }
+
+        question.addEventListener('click', toggleFaqItem);
+        question.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleFaqItem();
             }
         });
     });
@@ -93,6 +116,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (targetElement) {
                 if (navMenu && navMenu.classList.contains('active')) {
                     navMenu.classList.remove('active');
+                    mobileMenuToggle.setAttribute('aria-expanded', 'false');
                     const spans = mobileMenuToggle.querySelectorAll('span');
                     spans[0].style.transform = 'none';
                     spans[1].style.opacity = '1';
@@ -166,13 +190,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function toggleLangDropdown(event) {
     const dropdown = document.getElementById("langMenu");
-    dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
+    const trigger = document.querySelector(".lang-switcher");
+    const isOpen = dropdown.style.display === "block";
+    dropdown.style.display = isOpen ? "none" : "block";
+    if (trigger) trigger.setAttribute("aria-expanded", isOpen ? "false" : "true");
     event.stopPropagation();
 }
 
 window.addEventListener("click", () => {
     const dropdown = document.getElementById("langMenu");
+    const trigger = document.querySelector(".lang-switcher");
     if (dropdown) dropdown.style.display = "none";
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
 });
 
 // Statistics counter animation — triggers once when section enters view
