@@ -1,0 +1,54 @@
+# Deploys the site built by scripts/build-site.sh to GitHub Pages
+# Needs Settings → Pages → Source: "GitHub Actions". Custom domain (www.sadykovgroup.pl) is set in
+# Settings → Pages, the CNAME file doesn't configure it
+name: Deploy website to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time, don't cancel a running one
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Static checks (syntax, JSON, ids, references, i18n, security rules)
+        run: node tests/static-checks.js
+
+      - name: Unit tests (Apps Script backend with mocked Google services)
+        run: node --test tests/
+
+      - uses: actions/configure-pages@v5
+
+      - name: Build public site (allowlist, safety and reference checks)
+        run: bash scripts/build-site.sh _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

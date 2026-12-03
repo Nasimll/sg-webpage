@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SG browser tests</title>
+<style>body{font:13px/1.45 system-ui,sans-serif;margin:16px}iframe{border:1px solid #ccc;display:block;margin:4px 0}
+.PASS{color:#176317}.FAIL{color:#b00020;font-weight:600}.INFO{color:#555}</style></head>
+<body>
+<h1>Sadykov Group — browser tests</h1>
+<p>Serve with <code>python tests/browser/serve.py</code>. Pages are opened with <code>?qa=1</code>, so every endpoint
+points at <code>https://qa.invalid</code>; <code>fetch</code>, <code>alert</code> and <code>confirm</code> are replaced by fakes
+inside each page. No request reaches production and no real data is used.</p>
+<pre id="out">running…</pre>
+<script>
+'use strict';
+const R = [];
+const log = (id, ok, msg) => { const s = ok === 'INFO' ? 'INFO' : ok ? 'PASS' : 'FAIL'; R.push(`${id} | ${s} | ${msg}`); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (fn()) return true; } catch (e) {} await sleep(50); } return false; };
+
+function frame(url, w = 1280, h = 900) {
+  return new Promise((res) => {
+    const f = document.createElement('iframe');
+    f.style.width = w + 'px'; f.style.height = h + 'px';
+    let done = false; const t0 = Date.now();
+    const fin = () => { if (!done) { done = true; clearInterval(poll); res(f); } };
+    f.onload = fin;
+    f.src = url; document.body.appendChild(f);
+    const poll = setInterval(() => {
+      let rs = ''; try { rs = f.contentDocument && f.contentDocument.URL !== 'about:blank' ? f.contentDocument.readyState : ''; } catch (e) {}
+      if ((rs === 'interactive' || rs === 'complete') && Date.now() - t0 > 1500) fin();
+      if (Date.now() - t0 > 15000) fin();
+    }, 100);
+  });
+}
+
+// Fake fetch: `handler(url, opts)` returns {status, body} or 'network'. Records method, mode and form fields
+// (token/password/code values are redacted).
+function mockFetch(win, handler) {
+  const calls = [];
+  const realFetch = win.fetch.bind(win);
+  win.fetch = (url, opts = {}) => {
+    // Same-origin static files (e.g. lang/*.json) still load normally; only remote endpoints are faked.
+    if (!/^https?:/i.test(String(url)) || String(url).startsWith(win.location.origin)) return realFetch(url, opts);
+    const fields = {};
+    if (opts.body && opts.body.forEach) opts.body.forEach((v, k) => { fields[k] = /idToken|password|sessionToken|^code$/i.test(k) ? '[REDACTED]' : (typeof v === 'string' ? v : '[file]'); });
+    calls.push({ url: String(url), method: opts.method || 'GET', mode: opts.mode || 'cors', fields });
+    const r = handler(String(url), opts, calls.length);
+    if (r === 'network') return Promise.reject(new TypeError('Failed to fetch'));
+    return Promise.resolve(new win.Response(r.body, { status: r.status || 200 }));
+  };
+  win.alert = (m) => calls.push({ alert: String(m) });
+  win.confirm = () => true;
+  win.prompt = () => null;
+  return calls;
+}
+const ok = (obj) => ({ status: 200, body: typeof obj === 'string' ? obj : JSON.stringify(obj) });
+const visible = (el) => !!el && !el.hidden && el.offsetParent !== null;
+
+async function testIndex() {
+  localStorage.clear();
+  const f = await frame('/index.html?qa=1'); const w = f.contentWindow, d = f.contentDocument;
+  await until(() => d.querySelector('.sg-cookie-banner'));
+  log('IDX-LOAD', !!d.getElementById('contactform'), `sections=${d.querySelectorAll('section').length}`);
+  log('CK-01', d.querySelector('.sg-cookie-banner') && ![...d.scripts].some((s) => /googletagmanager/.test(s.src)), 'banner shown, no GA before consent');
+  d.getElementById('sgCookieReject').click(); await sleep(100);
+  log('CK-02', w.localStorage.getItem('sg_cookie_consent') === 'denied' && !w.sgGaLoaded, 'reject → denied, GA not loaded');
+  const captured = []; const orig = d.head.appendChild.bind(d.head);
+  d.head.appendChild = (n) => { if (n.tagName === 'SCRIPT' && /googletagmanager/.test(n.src)) { captured.push(n.src); return n; } return orig(n); };
+  w.sgReopenCookieBanner(new w.Event('click')); await sleep(100); d.getElementById('sgCookieAccept').click(); await sleep(100);
+  log('CK-03', captured.length === 1 && w.localStorage.getItem('sg_cookie_consent') === 'granted', 'reopen + accept → gtag requested once (intercepted, not sent)');
+  w.localStorage.setItem('sg_cookie_consent', 'denied');
+
+  for (const lang of ['en', 'ru', 'pl']) {
+    const dict = await (await fetch('/lang/' + lang + '.json')).json();
+    w.setLanguage(lang);
+    await until(() => d.documentElement.lang === lang);
+    await sleep(150);
+    const wrong = [...d.querySelectorAll('[data-i18n]')].filter((e) => dict[e.dataset.i18n] && !e.children.length && e.textContent !== dict[e.dataset.i18n]);
+    const ph = [...d.querySelectorAll('[data-i18n-placeholder]')].filter((e) => dict[e.dataset.i18nPlaceholder] && e.placeholder !== dict[e.dataset.i18nPlaceholder]);
+    log('I18N-IDX-' + lang, !wrong.length && !ph.length && d.documentElement.lang === lang, `mismatched text=${wrong.length} placeholders=${ph.length} html[lang]=${d.documentElement.lang}`);
+  }
+
+  const q = d.querySelectorAll('.faq-question');
+  q[0].click(); await sleep(50); const open1 = q[0].closest('.faq-item').classList.contains('active');
+  q[1].click(); await sleep(50); const exclusive = !q[0].closest('.faq-item').classList.contains('active');
+  q[1].dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(50);
+  log('FAQ-01', open1 && exclusive && !q[1].closest('.faq-item').classList.contains('active'), 'open / exclusive / keyboard');
+  const anchors = [...d.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')).filter((h) => h.length > 1);
+  log('NAV-01', anchors.every((h) => d.querySelector(h)), `${anchors.length} in-page anchors resolve`);
+
+  // Contact form
+  const form = d.getElementById('contactform'), status = d.getElementById('contactStatus');
+  let reply = ok({ result: 'success' });
+  const calls = mockFetch(w, () => reply);
+  form.requestSubmit(); await sleep(100);
+  log('CF-01', calls.length === 0, 'empty submit blocked: ' + [...form.elements].filter((e) => e.willValidate && !e.validity.valid).map((e) => e.name).join(','));
+  form.name.value = 'QA Test'; form.email.value = 'not-an-email';
+  log('CF-02', !form.email.validity.valid, 'invalid email rejected');
+  const phoneCases = { 'abc': false, '12': false, '+48 600 700 800': true, '(22) 123-45-67': true, '1234567890123456789': false };
+  const phoneOk = Object.entries(phoneCases).every(([v, exp]) => { form.phone.value = v; form.phone.dispatchEvent(new w.Event('input')); return form.phone.checkValidity() === exp; });
+  log('CF-03', phoneOk, 'phone: abc/12/too long rejected; +48 600 700 800 and (22) 123-45-67 accepted');
+  form.email.value = 'qa@example.invalid'; form.phone.value = '+48 600 700 800'; form.phone.dispatchEvent(new w.Event('input'));
+  form.subject.value = 'employment'; form.message.value = 'QA'; form.privacy.checked = false;
+  log('CF-04', !form.privacy.validity.valid, 'privacy consent required');
+  form.privacy.checked = true;
+
+  const scenarios = [
+    ['CF-06', { status: 200, body: '{"error":"Sheet not found"}' }, 'error', 'JSON error reply → error shown, input kept'],
+    ['CF-07', 'network', 'network', 'network failure → connection message'],
+    ['CF-08', { status: 200, body: '<html><title>Error</title><body>TypeError: Cannot read properties of null</body></html>' }, 'error', 'Apps Script HTML error page → error'],
+    ['CF-09', { status: 500, body: 'oops' }, 'error', 'HTTP 500 → error'],
+    ['CF-10', { status: 200, body: '{"result":"error","error":{"name":"Exception"}}' }, 'error', 'result:error → error'],
+    ['CF-11', { status: 200, body: 'Success' }, 'success', 'plain-text success → success, form reset'],
+    ['CF-12', ok({ result: 'success', row: 5 }), 'success', 'JSON success → success, form reset']
+  ];
+  for (const [id, r, expect, desc] of scenarios) {
+    form.name.value = 'QA Test'; form.email.value = 'qa@example.invalid'; form.phone.value = '+48 600 700 800'; form.phone.dispatchEvent(new w.Event('input')); form.subject.value = 'employment'; form.privacy.checked = true;
+    reply = r; const before = calls.length;
+    form.requestSubmit();
+    await until(() => !form.querySelector('button[type=submit]').disabled && calls.length > before);
+    await sleep(50);
+    const cls = status.className, kept = form.name.value === 'QA Test';
+    const pass = expect === 'success' ? (/success/.test(cls) && !kept) : (/error/.test(cls) && kept && (expect !== 'network' || status.textContent === d.getElementById('contactMsgNetwork').textContent));
+    log(id, pass, `${desc}  [status="${status.textContent.slice(0, 50)}" formKept=${kept}]`);
+  }
+  const post = calls.find((c) => c.method === 'POST');
+  log('CF-05', post && post.url.startsWith('https://qa.invalid/contact') && post.fields.subject === 'employment' && post.fields.service === 'employment' && post.mode === 'cors',
+      `payload keys=${Object.keys(post.fields).join(',')} subject=service=${post.fields.service} mode=${post.mode}`);
+  log('CF-13', !calls.some((c) => c.alert), 'no alert() dialogs used');
+  w.setLanguage('en'); await until(() => d.documentElement.lang === 'en'); await sleep(200);
+  log('CF-14', d.getElementById('contactMsgError').textContent.startsWith('Your request'), 'status messages translated (EN)');
+  f.remove();
+}
+
+const XSS = {
+  id: 'x1', category: 'budowa', available: true,
+  title_ru: '<img src=x onerror="window.__xss=1">Тест', title_pl: '<img src=x onerror="window.__xss=1">Test', title_en: '<img src=x onerror="window.__xss=1">Test',
+  salary_ru: '<b onmouseover=window.__xss=7>30</b>', location_ru: '"><img src=x onerror=window.__xss=4>', type_ru: '8h',
+  b1_ru: '<svg onload=window.__xss=2>', b2_ru: '<script>window.__xss=3<\/script>', b3_ru: '', desc_ru: '<iframe src="javascript:window.__xss=8"></iframe>',
+  imageUrl: 'javascript:window.__xss=5'
+};
+const MOCK = [
+  { id: 'v-1', category: 'magazyn', available: true, title_ru: 'Склад', title_pl: 'Magazyn praca', title_en: 'Warehouse job', salary_ru: '30', salary_pl: '30 zł', salary_en: '30 PLN', location_ru: 'Варшава', location_pl: 'Warszawa', location_en: 'Warsaw', type_ru: '8ч', type_pl: '8h', type_en: '8h', b1_ru: 'Жильё', b1_pl: 'Mieszkanie', b1_en: 'Housing', b2_ru: '', b3_ru: '', desc_ru: 'Описание', desc_pl: 'Opis', desc_en: 'Description', imageUrl: 'https://drive.google.com/thumbnail?id=abcDEF123456&sz=w800' },
+  XSS,
+  { id: 'v-3', category: 'budowa', available: false, title_ru: 'Закрыта', title_pl: 'Zamknięta', title_en: 'Closed', imageUrl: '" onerror="window.__xss=6' },
+  { id: 'v-4', category: 'nieznana', available: 'TRUE', title_ru: 'Только RU' },
+  { id: '', title_ru: 'no id — must be skipped' },
+  { id: 'v-6', category: 'inne', available: true, title_ru: 'Evil image host', imageUrl: 'https://evil.example.com/x.png' }
+];
+
+async function testWakaty() {
+  localStorage.clear(); localStorage.setItem('sg_cookie_consent', 'denied');
+  const f = await frame('/wakaty.html?qa=1'); const w = f.contentWindow, d = f.contentDocument;
+  const list = () => d.getElementById('skList');
+  await until(() => list().querySelector('.sk-state'), 8000);
+  log('WK-LOAD-ERR', !!list().querySelector('.sk-state .sk-state-btn') && /załadować/i.test(list().textContent), 'unreachable API → error state with retry button: "' + list().querySelector('.sk-state-title').textContent + '"');
+  log('ST-04', d.querySelectorAll('#skList').length === 1, 'single #skList');
+
+  let reply = ok({ vacancies: [] });
+  const calls = mockFetch(w, (url, opts) => (opts.method === 'POST' ? postReply : reply));
+  let postReply = ok({ result: 'success' });
+  const load = async (r) => { reply = r; w.fetchAndRender(); await until(() => !list().querySelector('.sk-loading-wrap')); await sleep(50); };
+
+  await load(ok({ vacancies: [] }));
+  log('WK-02', /Obecnie brak otwartych ofert/.test(list().textContent) && d.getElementById('skFilters').hidden && d.querySelector('.sk-featured').style.display === 'none',
+      'empty sheet → explanatory message + CTA, filters and carousel hidden');
+  for (const [id, r, desc] of [['WK-ERR-JSON', ok('<html>not json'), 'invalid JSON'], ['WK-ERR-500', { status: 500, body: '' }, 'HTTP 500'],
+                               ['WK-ERR-API', ok({ error: 'server_error' }), 'backend error object'], ['WK-ERR-NET', 'network', 'network failure'], ['WK-ERR-SHAPE', ok({ vacancies: 'nope' }), 'missing vacancies array']]) {
+    await load(r);
+    log(id, !!list().querySelector('.sk-state-btn') && !list().querySelector('.sk-row'), `${desc} → error state with retry`);
+  }
+  const n0 = calls.length; reply = ok({ vacancies: [] }); list().querySelector('.sk-state-btn').click(); await sleep(200);
+  log('WK-RETRY', calls.length === n0 + 1 && /Obecnie brak/.test(list().textContent), 'retry button reloads');
+
+  // Mock data with XSS payloads
+  w.__xss = undefined;
+  await load(ok({ vacancies: MOCK }));
+  await sleep(400);
+  const rows = list().querySelectorAll('.sk-row');
+  log('WK-04', rows.length === 5, `rows rendered=${rows.length} (row without id skipped)`);
+  log('SEC-XSS', w.__xss === undefined && !d.querySelector('#skList img, #skList svg, #skList script, #skList iframe') && list().textContent.includes('<img src=x onerror'),
+      'HTML/event-handler payloads in 7 fields shown as text, never executed (window.__xss=' + w.__xss + ')');
+  const imgs = [...d.querySelectorAll('#skTrack img')].map((i) => i.getAttribute('src'));
+  log('SEC-IMG', imgs.length > 0 && imgs.every((s) => /^https:\/\/drive\.google\.com\//.test(s)) && !d.querySelector('[src^="javascript"],[src*="evil.example"]'),
+      `carousel image sources limited to Drive: ${JSON.stringify([...new Set(imgs)])}; javascript:/foreign URLs dropped`);
+  log('WK-05', !/undefined|null/.test(list().textContent) && rows[3].querySelector('.sk-row-badge').textContent === 'Inne',
+      'missing fields render without "undefined"; unknown category → "Inne"; available:"TRUE" string accepted');
+  const unavail = list().querySelector('[data-vacancy-id="v-3"]');
+  log('WK-UNAVAIL', unavail.classList.contains('sk-row--unavailable') && /Niedostępna/.test(unavail.textContent) && unavail.querySelector('.sk-row-btn.dimmed'), 'unavailable vacancy styled and labelled consistently');
+
+  // Filters
+  const bar = d.getElementById('skFilters');
+  const shownCats = [...bar.querySelectorAll('.sk-filter')].filter((b) => !b.hidden).map((b) => b.dataset.cat);
+  bar.querySelector('[data-cat="budowa"]').click(); await sleep(50);
+  const budowa = [...list().querySelectorAll('.sk-row')].map((r) => r.dataset.cat);
+  const pressed = bar.querySelector('[data-cat="budowa"]').getAttribute('aria-pressed');
+  bar.querySelector('[data-cat="all"]').click(); await sleep(50);
+  log('WK-03', !bar.hidden && shownCats.join() === 'all,budowa,magazyn,inne' && budowa.length === 2 && budowa.every((c) => c === 'budowa') && pressed === 'true' && list().querySelectorAll('.sk-row').length === 5,
+      `filters visible=${shownCats.join('/')}; "budowa" → ${budowa.length} rows; aria-pressed=${pressed}; "all" restores 5`);
+
+  // Carousel (+ no duplicated listeners after several language switches)
+  const available = 4; // v-1, x1, v-4, v-6
+  log('WK-06', d.querySelectorAll('#skTrack .sk-card').length === available * 3 && d.querySelectorAll('#skDots .sk-dot').length === available, `cards=${d.querySelectorAll('#skTrack .sk-card').length} dots=${d.querySelectorAll('#skDots .sk-dot').length}`);
+  w.setLanguage('en'); w.setLanguage('ru'); w.setLanguage('pl'); await sleep(100);
+  const track = d.getElementById('skTrack');
+  const px = () => parseFloat((track.style.transform.match(/-?([\d.]+)px/) || [0, 0])[1]);
+  const t0 = px(); d.getElementById('skNext').click(); await sleep(700); const t1 = px(); d.getElementById('skNext').click(); await sleep(700); const t2 = px();
+  log('WK-07', t1 > t0 && Math.abs((t2 - t1) - (t1 - t0)) < 1, `next moves one step each click after 3 language switches (${t0}→${t1}→${t2})`);
+
+  // Popup
+  const opener = list().querySelector('[data-vacancy-id="v-1"] .sk-details-btn'); opener.focus(); opener.click(); await sleep(100);
+  const bd = d.getElementById('skBackdrop');
+  log('WK-08', bd.classList.contains('open') && d.getElementById('skModalTitle').textContent === 'Magazyn praca' && d.activeElement === d.getElementById('skModalClose'), 'popup opens with PL text; focus moves to close button');
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' })); await sleep(50);
+  log('WK-09', !bd.classList.contains('open') && d.activeElement === opener && d.body.style.overflow === '', 'Escape closes popup and returns focus');
+  list().querySelector('[data-vacancy-id="x1"] .sk-details-btn').click(); await sleep(100);
+  log('SEC-XSS-MODAL', w.__xss === undefined && !d.querySelector('#skModalBenefits svg, #skModalBenefits script') && d.getElementById('skModalImg').getAttribute('src') === null, 'popup with payloads: text only, bad image URL not used');
+  d.getElementById('skModalClose').click();
+
+  // Language
+  w.setLanguage('en'); await sleep(100);
+  const form = d.getElementById('skForm'); const offer = d.getElementById('skOffer');
+  log('WK-10', rows.length && list().querySelector('[data-vacancy-id="v-1"] .sk-row-title').textContent === 'Warehouse job' && /Active/.test(list().textContent), 'EN row text and status');
+  log('WK-11', form.Name.placeholder === 'John Smith' && d.documentElement.lang === 'en' && offer.options[1].textContent.startsWith('General application') && [...offer.options].some((o) => o.textContent === 'Warehouse job'),
+      `EN placeholders, html[lang]=${d.documentElement.lang}, Offer options translated (${offer.options.length} options = 2 static + 5 vacancies)`);
+  w.setLanguage('pl'); await sleep(50);
+
+  // Application form
+  list().querySelector('[data-vacancy-id="v-1"] .sk-row-btn').click();
+  log('WK-12', offer.options[offer.selectedIndex].dataset.vacancyId === 'v-1', 'Apply pre-selects the vacancy in the form');
+  calls.length = 0;
+  form.requestSubmit(); await sleep(100);
+  log('AF-01', !calls.some((c) => c.method === 'POST'), 'empty submit blocked: ' + [...form.elements].filter((e) => e.willValidate && !e.validity.valid).map((e) => e.name).join(','));
+  form.Name.value = 'QA Test'; form.Email.value = 'qa@example.invalid'; form.Phone.value = 'abc'; form.Phone.dispatchEvent(new w.Event('input')); form.privacy.checked = true;
+  log('AF-02', !form.Phone.checkValidity(), 'phone "abc" rejected');
+  form.Phone.value = '+48 600 700 800'; form.Phone.dispatchEvent(new w.Event('input'));
+  const status = d.getElementById('skFormStatus'), success = d.getElementById('skSuccess');
+  for (const [id, r, expectOk, desc] of [['AF-04', ok({ error: 'x' }), false, 'error reply'], ['AF-05', 'network', false, 'network failure'], ['AF-06', { status: 500, body: '' }, false, 'HTTP 500'], ['AF-07', ok('<html>Error: TypeError</html>'), false, 'HTML error page'], ['AF-08', ok({ result: 'success' }), true, 'success']]) {
+    postReply = r; const before = calls.length;
+    form.requestSubmit(); await until(() => calls.length > before && !form.querySelector('.sk-submit-btn').disabled); await sleep(50);
+    const shown = getComputedStyle(success).display !== 'none';
+    log(id, expectOk ? shown && form.style.display === 'none' : !shown && !status.hidden && /error/.test(status.className) && form.Name.value === 'QA Test',
+        `${desc} → ${shown ? 'success box' : 'status "' + status.textContent.slice(0, 45) + '"'}`);
+  }
+  const post = calls.find((c) => c.method === 'POST');
+  log('AF-03', post && post.url.startsWith('https://qa.invalid/application') && post.fields.VacancyId === 'v-1' && post.fields.Offer === 'Склад' && post.fields.Time && post.fields.Language === 'PL' && post.fields.Timestamp && post.fields['Język'] === 'PL',
+      `payload keys=${Object.keys(post.fields).join(',')}`);
+  log('SEC-LS', localStorage.getItem('sk_avail') === null && typeof w.COORD_PASSWORD === 'undefined', 'no client-side coordinator password / availability override');
+  f.remove();
+}
+
+// The backend is faked per action: replies[action] is a reply or 'network'. Sign-in uses e-mail + one-time code.
+const QA_TOKEN = 'ab'.repeat(32);
+const SESSION_KEY = 'sg_coord_session';
+
+function coordFetch(w, replies) {
+  return mockFetch(w, (url, opts) => {
+    if (opts.method !== 'POST') return replies.GET;
+    const r = replies[opts.body.get('action')];
+    return r === undefined ? ok({ success: false, error: 'unknown_action' }) : r;
+  });
+}
+
+async function submitAndWait(d, calls, formId, btnId) {
+  const n = calls.length;
+  d.getElementById(formId).requestSubmit();
+  await until(() => calls.length > n && !d.getElementById(btnId).disabled);
+  await sleep(60);
+}
+
+async function testCoordinatorLogin() {
+  sessionStorage.clear();
+  const f = await frame('/coordinator.html?qa=1'); const w = f.contentWindow, d = f.contentDocument;
+  const replies = { GET: ok({ vacancies: [] }) };
+  const calls = coordFetch(w, replies);
+  const main = d.getElementById('mainContent'), overlay = d.getElementById('pwOverlay'), msg = d.getElementById('pwError');
+  const emailStep = d.getElementById('emailStep'), codeStep = d.getElementById('codeStep');
+  const email = d.getElementById('loginEmail'), code = d.getElementById('loginCode');
+  await sleep(200);
+  log('CO-01', main.hidden && !overlay.hidden && !emailStep.hidden && codeStep.hidden && !d.querySelector('input[type=password]') &&
+      typeof w.PASSWORD === 'undefined' && calls.length === 0 && ![...d.scripts].some((s) => /accounts\.google/.test(s.src)),
+      'locked on load: e-mail step shown, no password field, no Google script, no requests');
+
+  for (const bad of ['', 'not-an-email', 'a@b']) {
+    email.value = bad; d.getElementById('emailStep').requestSubmit(); await sleep(30);
+  }
+  log('CO-LOGIN-VAL', calls.length === 0 && email.getAttribute('aria-invalid') === 'true' && /корректный e-mail/.test(msg.textContent), 'invalid e-mail: no request, field marked invalid');
+
+  email.value = 'QA@Example.com';
+  for (const [id, r, re, desc] of [['CO-NC', ok({ success: false, error: 'not_configured' }), /не настроен/, 'allowlist not configured'],
+                                   ['CO-RL', ok({ success: false, error: 'rate_limited' }), /Слишком много попыток/, 'rate limited'],
+                                   ['CO-LOCKED-REQ', ok({ success: false, error: 'too_many_attempts' }), /24 часа/, '24 h wrong-code lock'],
+                                   ['CO-02b', ok({ error: 'Unauthorized' }), /старая версия/, 'old password-based backend'],
+                                   ['CO-02c', 'network', /соединения/, 'network failure'],
+                                   ['CO-02d', ok('<html>Error'), /неожиданный ответ/, 'invalid JSON']]) {
+    replies.requestCode = r;
+    await submitAndWait(d, calls, 'emailStep', 'requestCodeBtn');
+    log(id, main.hidden && codeStep.hidden && re.test(msg.textContent), `${desc} → stays on e-mail step: "${msg.textContent.slice(0, 60)}"`);
+  }
+
+  replies.requestCode = ok({ success: true });
+  await submitAndWait(d, calls, 'emailStep', 'requestCodeBtn');
+  const req = calls[calls.length - 1];
+  log('CO-REQ', !codeStep.hidden && emailStep.hidden && main.hidden && req.fields.action === 'requestCode' && req.fields.email === 'qa@example.com' &&
+      !('sessionToken' in req.fields) && Object.keys(req.fields).length === 2 && /10 минут/.test(d.getElementById('codeHint').textContent),
+      `code requested (fields=${Object.keys(req.fields).join(',')}) → code step with neutral wording`);
+
+  let n = calls.length;
+  for (const bad of ['', '12345', '12a456', '1234567']) { code.value = bad; d.getElementById('codeStep').requestSubmit(); await sleep(30); }
+  log('CO-CODE-VAL', calls.length === n && code.getAttribute('aria-invalid') === 'true', 'malformed code: no request');
+
+  replies.verifyCode = ok({ success: false, error: 'invalid_code' });
+  code.value = '123456'; await submitAndWait(d, calls, 'codeStep', 'verifyCodeBtn');
+  const ver = calls[calls.length - 1];
+  log('CO-02', main.hidden && /Неверный или просроченный код/.test(msg.textContent) && code.value === '' && ver.fields.action === 'verifyCode' &&
+      ver.fields.email === 'qa@example.com' && ver.fields.code === '[REDACTED]', 'wrong code → stays locked, input cleared, message shown');
+
+  replies.verifyCode = ok({ success: false, error: 'too_many_attempts' });
+  code.value = '123456'; await submitAndWait(d, calls, 'codeStep', 'verifyCodeBtn');
+  log('CO-LOCKED', main.hidden && /24 часа/.test(msg.textContent) && !sessionStorage.getItem(SESSION_KEY), '24 h lock on verify → stays locked with explanation');
+
+  replies.verifyCode = ok({ success: true, sessionToken: '<script>', email: 'qa@example.com', expiresAt: Date.now() + 3600e3 });
+  code.value = '123456'; await submitAndWait(d, calls, 'codeStep', 'verifyCodeBtn');
+  log('CO-BAD-TOKEN', main.hidden && !sessionStorage.getItem(SESSION_KEY), 'malformed session token in reply → not signed in');
+
+  d.getElementById('changeEmailBtn').click(); await sleep(30);
+  const backToEmail = !emailStep.hidden && codeStep.hidden;
+  replies.requestCode = ok({ success: true }); await submitAndWait(d, calls, 'emailStep', 'requestCodeBtn');
+  log('CO-CHANGE-EMAIL', backToEmail && !codeStep.hidden, '"other e-mail / resend" returns to step 1 and a code can be requested again');
+
+  replies.verifyCode = ok({ success: true, sessionToken: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 6 * 3600e3 });
+  code.value = '654321'; await submitAndWait(d, calls, 'codeStep', 'verifyCodeBtn');
+  await until(() => !main.hidden);
+  const stored = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+  log('CO-04', !main.hidden && overlay.hidden && d.getElementById('coAccountEmail').textContent === 'qa@example.com' && stored && stored.token === QA_TOKEN &&
+      !localStorage.getItem(SESSION_KEY) && !d.cookie.includes(QA_TOKEN), 'correct code → panel + account shown; session in sessionStorage only');
+
+  // Sign out → server-side logout with the token, local session cleared.
+  replies.logout = ok({ success: true }); n = calls.length;
+  d.getElementById('signOutBtn').click(); await until(() => calls.length > n); await sleep(50);
+  const lo = calls[calls.length - 1];
+  log('CO-LOGOUT', main.hidden && !overlay.hidden && !emailStep.hidden && lo.fields.action === 'logout' && lo.fields.sessionToken === '[REDACTED]' && !sessionStorage.getItem(SESSION_KEY),
+      'sign-out → logout request with session token, panel locked, session removed');
+  f.remove();
+}
+
+async function testCoordinatorSession() {
+  // Resume after reload: the stored session is re-checked with the backend.
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }));
+  let replies = { GET: ok({ vacancies: [] }), whoami: ok({ success: false, error: 'unauthorized' }) };
+  let f, w, d, calls;
+  f = await frameWithFakes('/coordinator.html?qa=1', replies); w = f.contentWindow; d = f.contentDocument; calls = f.__calls;
+  await until(() => calls.length > 0); await sleep(150);
+  log('CO-RESUME-BAD', d.getElementById('mainContent').hidden && /Сессия/.test(d.getElementById('pwError').textContent) && !sessionStorage.getItem(SESSION_KEY) &&
+      calls[0].fields.action === 'whoami', 'stored session rejected by backend → locked, session cleared');
+  f.remove();
+
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }));
+  replies = { GET: ok({ vacancies: [] }), whoami: ok({ success: true, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }), logoutAll: ok({ success: true }) };
+  f = await frameWithFakes('/coordinator.html?qa=1', replies); w = f.contentWindow; d = f.contentDocument; calls = f.__calls;
+  await until(() => !d.getElementById('mainContent').hidden);
+  log('CO-RESUME', !d.getElementById('mainContent').hidden && d.getElementById('coAccountEmail').textContent === 'qa@example.com', 'valid stored session → panel after reload without a new code');
+
+  replies.logoutAll = ok({ success: false, error: 'busy' });
+  let n = calls.length;
+  d.getElementById('signOutAllBtn').click(); await until(() => calls.length > n && !d.getElementById('signOutAllBtn').disabled); await sleep(80);
+  log('CO-LOGOUT-ALL-BUSY', !d.getElementById('mainContent').hidden && /занят/.test(d.getElementById('coAccountMsg').textContent) && !!sessionStorage.getItem(SESSION_KEY),
+      'logoutAll busy → error shown in the panel, no false "signed out everywhere"');
+  replies.logoutAll = ok({ success: true });
+  n = calls.length;
+  d.getElementById('signOutAllBtn').click(); await until(() => calls.length > n); await sleep(80);
+  log('CO-LOGOUT-ALL', calls[calls.length - 1].fields.action === 'logoutAll' && d.getElementById('mainContent').hidden && /всех устройствах/.test(d.getElementById('pwError').textContent) &&
+      !sessionStorage.getItem(SESSION_KEY), '"sign out everywhere" → logoutAll request, locked');
+  f.remove();
+
+  // Expired locally stored session is discarded without a request.
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() - 1000 }));
+  f = await frameWithFakes('/coordinator.html?qa=1', replies); d = f.contentDocument; calls = f.__calls;
+  await sleep(300);
+  log('CO-EXPIRED-LOCAL', calls.length === 0 && d.getElementById('mainContent').hidden && !sessionStorage.getItem(SESSION_KEY), 'expired stored session → discarded, no request');
+  f.remove();
+
+  // Session expiring while the panel is open → signed out automatically.
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 2500 }));
+  replies.whoami = ok({ success: true, email: 'qa@example.com', expiresAt: Date.now() + 2500 });
+  f = await frameWithFakes('/coordinator.html?qa=1', replies); d = f.contentDocument;
+  await until(() => !d.getElementById('mainContent').hidden);
+  const wasOpen = !d.getElementById('mainContent').hidden;
+  await until(() => d.getElementById('mainContent').hidden, 5000);
+  log('CO-EXPIRY', wasOpen && d.getElementById('mainContent').hidden && /истекла/.test(d.getElementById('pwError').textContent), 'session expiry while open → signed out with explanation');
+  f.remove();
+  sessionStorage.clear();
+}
+
+// Opens a page with fetch faked BEFORE any page script runs: the QA-only js/config.js served by
+// serve.py calls window.parent.__sgQaInstall(window) synchronously, before coordinator.js loads.
+function frameWithFakes(url, replies) {
+  let calls = null;
+  window.__sgQaInstall = (w) => { calls = coordFetch(w, replies); };
+  return frame(url).then((f) => { window.__sgQaInstall = null; f.__calls = calls || []; return f; });
+}
+
+// Malformed "successful" replies must never throw or sign anyone in without a valid token.
+function watchErrors(w) {
+  const errors = [];
+  w.addEventListener('error', (e) => errors.push(String(e.message || e)));
+  w.addEventListener('unhandledrejection', (e) => errors.push('unhandled: ' + String(e.reason && e.reason.message || e.reason)));
+  return errors;
+}
+
+function hiddenLeaks(d) {
+  // Every element carrying the HTML `hidden` attribute must compute to display:none, whatever its class says.
+  return [...d.querySelectorAll('[hidden]')]
+    .filter((el) => d.defaultView.getComputedStyle(el).display !== 'none')
+    .map((el) => el.id || el.className || el.tagName);
+}
+
+async function testCoordinatorMalformed() {
+  sessionStorage.clear();
+  const f = await frame('/coordinator.html?qa=1'); const w = f.contentWindow, d = f.contentDocument;
+  const errors = watchErrors(w);
+  const replies = { GET: ok({ vacancies: [] }), requestCode: ok({ success: true }), logout: ok({ success: true }) };
+  const calls = coordFetch(w, replies);
+  const main = d.getElementById('mainContent'), msg = d.getElementById('pwError');
+
+  let leaks = hiddenLeaks(d);
+  log('CO-HIDDEN-LOCKED', leaks.length === 0 && d.querySelectorAll('[hidden]').length >= 10, `all [hidden] elements compute to display:none while locked (${d.querySelectorAll('[hidden]').length} checked) ${leaks.join(',')}`);
+
+  d.getElementById('loginEmail').value = 'qa@example.com';
+  await submitAndWait(d, calls, 'emailStep', 'requestCodeBtn');
+
+  const verify = async (reply) => {
+    replies.verifyCode = reply;
+    d.getElementById('loginCode').value = '123456';
+    await submitAndWait(d, calls, 'codeStep', 'verifyCodeBtn');
+  };
+  const lockedClean = () => main.hidden && !sessionStorage.getItem(SESSION_KEY) && /неожиданный ответ/.test(msg.textContent);
+
+  for (const [id, body, desc] of [
+    ['CO-MAL-NODATA', { success: true }, '{success:true} with no data'],
+    ['CO-MAL-NOTOKEN', { success: true, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }, 'missing sessionToken'],
+    ['CO-MAL-TOKENTYPE', { success: true, sessionToken: { evil: 1 }, email: 'qa@example.com' }, 'sessionToken is an object'],
+    ['CO-MAL-SHORTTOKEN', { success: true, sessionToken: 'abc123' }, 'sessionToken wrong format'],
+  ]) {
+    await verify(ok(body));
+    log(id, lockedClean() && errors.length === 0, `${desc} → stays locked, "unexpected reply" shown, no exception ${errors.join(' | ')}`);
+  }
+  for (const [id, raw, desc] of [['CO-MAL-ARRAY', '[{"success":true}]', 'JSON array'], ['CO-MAL-TRUE', 'true', 'JSON true'], ['CO-MAL-NULL', 'null', 'JSON null']]) {
+    await verify(ok(raw));
+    log(id, lockedClean() && errors.length === 0, `${desc} → stays locked, no exception`);
+  }
+
+  // Valid token but malformed e-mail → signed in; the address the coordinator typed is shown, payload never rendered.
+  await verify(ok({ success: true, sessionToken: QA_TOKEN, email: '<img src=x onerror="window.__xss=1">', expiresAt: Date.now() + 3600e3 }));
+  await until(() => !main.hidden);
+  let stored = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+  log('CO-MAL-EMAIL', !main.hidden && d.getElementById('coAccountEmail').textContent === 'qa@example.com' && stored && stored.email === 'qa@example.com' &&
+      w.__xss === undefined && !d.querySelector('.co-account img') && errors.length === 0, 'malformed e-mail in reply → typed address used, payload not rendered');
+
+  leaks = hiddenLeaks(d);
+  log('CO-HIDDEN-PANEL', leaks.length === 0, `all [hidden] elements compute to display:none in the panel (${d.querySelectorAll('[hidden]').length} checked) ${leaks.join(',')}`);
+
+  // Invalid expiresAt values → local expiry falls back to a sane value (future, at most 6 h + 1 min).
+  for (const [id, expiresAt, desc] of [['CO-MAL-EXP-STR', 'soon', 'non-numeric'], ['CO-MAL-EXP-PAST', Date.now() - 1000, 'in the past'],
+                                       ['CO-MAL-EXP-FAR', Date.now() + 365 * 24 * 3600e3, 'a year away'], ['CO-MAL-EXP-OBJ', { t: 1 }, 'an object']]) {
+    d.getElementById('signOutBtn').click(); await until(() => main.hidden);
+    d.getElementById('loginEmail').value = 'qa@example.com';
+    await submitAndWait(d, calls, 'emailStep', 'requestCodeBtn');
+    const t0 = Date.now();
+    await verify(ok({ success: true, sessionToken: QA_TOKEN, email: 'qa@example.com', expiresAt }));
+    await until(() => !main.hidden);
+    stored = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    const exp = stored && stored.expiresAt;
+    log(id, !main.hidden && typeof exp === 'number' && exp > t0 && exp <= Date.now() + 6 * 3600e3 + 60e3 && errors.length === 0,
+        `expiresAt ${desc} → signed in, local expiry clamped (${exp ? Math.round((exp - t0) / 60e3) + ' min' : exp})`);
+  }
+  f.remove();
+
+  // Resume: whoami "success" with missing / malformed fields keeps the stored values and does not throw.
+  for (const [id, body, desc] of [['CO-RESUME-NODATA', { success: true }, 'no e-mail / expiresAt'],
+                                  ['CO-RESUME-BADEMAIL', { success: true, email: ['x'], expiresAt: 'later' }, 'malformed e-mail and expiresAt']]) {
+    const exp = Date.now() + 3600e3;
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: exp }));
+    let errs = [];
+    window.__sgQaInstall = (fw) => { errs = watchErrors(fw); fw.__calls = coordFetch(fw, { GET: ok({ vacancies: [] }), whoami: ok(body) }); };
+    const g = await frame('/coordinator.html?qa=1'); window.__sgQaInstall = null;
+    const gd = g.contentDocument;
+    await until(() => !gd.getElementById('mainContent').hidden);
+    const st = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    log(id, !gd.getElementById('mainContent').hidden && gd.getElementById('coAccountEmail').textContent === 'qa@example.com' && st && st.expiresAt === exp && errs.length === 0,
+        `whoami success with ${desc} → panel shown, stored e-mail/expiry kept, no exception`);
+    g.remove();
+  }
+
+  // Resume: corrupted sessionStorage entries are discarded without a request or an exception.
+  for (const [id, raw] of [['CO-STORE-GARBAGE', '{not json'], ['CO-STORE-ARRAY', '[1,2]'], ['CO-STORE-BADEXP', JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: 'x' })],
+                           ['CO-STORE-FAREXP', JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 30 * 24 * 3600e3 })]]) {
+    sessionStorage.setItem(SESSION_KEY, raw);
+    let errs = [], gcalls = [];
+    window.__sgQaInstall = (fw) => { errs = watchErrors(fw); gcalls = coordFetch(fw, { GET: ok({ vacancies: [] }), whoami: ok({ success: true }) }); };
+    const g = await frame('/coordinator.html?qa=1'); window.__sgQaInstall = null;
+    await sleep(200);
+    log(id, g.contentDocument.getElementById('mainContent').hidden && gcalls.length === 0 && !sessionStorage.getItem(SESSION_KEY) && errs.length === 0,
+        'corrupted stored session → discarded, no request, no exception');
+    g.remove();
+  }
+  sessionStorage.clear();
+}
+
+async function testCoordinator() {
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }));
+  const replies = { GET: ok('<html>not json'), whoami: ok({ success: true, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }) };
+  const f = await frameWithFakes('/coordinator.html?qa=1', replies); const w = f.contentWindow, d = f.contentDocument; const calls = f.__calls;
+  const main = d.getElementById('mainContent'), overlay = d.getElementById('pwOverlay'), msg = d.getElementById('pwError');
+  await until(() => !main.hidden); await until(() => !/Загрузка/.test(d.getElementById('vacancyPicker').textContent));
+  const setPost = (r) => { replies.addVacancy = replies.updateVacancy = replies.deleteVacancy = r; };
+  const setGet = (r) => { replies.GET = r; };
+  setPost(ok({ success: true, id: 'v-new' }));
+
+  log('CO-05', /Не удалось загрузить/.test(d.getElementById('vacancyPicker').textContent) && d.querySelector('#vacancyPicker .co-retry'), 'list load failure → error + retry (not "no vacancies")');
+  setGet(ok({ vacancies: [] })); d.querySelector('#vacancyPicker .co-retry').click(); await sleep(150);
+  log('CO-05b', /Вакансий пока нет/.test(d.getElementById('vacancyPicker').textContent), 'genuinely empty list → "Вакансий пока нет."');
+  w.__xss = undefined;
+
+  // ADD
+  w.switchTab('add');
+  const add = d.getElementById('vacancyForm'), addErr = d.getElementById('addError');
+  const before = calls.length;
+  add.requestSubmit(); await sleep(100);
+  log('CO-06', calls.length === before && !addErr.hidden && d.getElementById('add_title_ru').getAttribute('aria-invalid') === 'true', 'empty add form: no request, fields marked invalid');
+  const fill = () => { for (const [k, v] of [['title_ru', 'QA вакансия'], ['salary_ru', '30'], ['location_ru', 'Варшава'], ['type_ru', '8ч'], ['desc_ru', 'Описание']]) add.elements[k].value = v; add.elements.category.value = 'magazyn'; };
+  fill(); add.elements.title_ru.value = 'x'.repeat(121);
+  add.requestSubmit(); await sleep(100);
+  log('CO-06b', calls.length === before, 'too-long title rejected client-side (server limit also enforced)');
+  const input = d.getElementById('imageInput');
+  const choose = (file) => { const dt = new w.DataTransfer(); dt.items.add(file); input.files = dt.files; input.dispatchEvent(new w.Event('change')); };
+  choose(new w.File(['GIF89a'], 'a.gif', { type: 'image/gif' })); await sleep(50);
+  const gifRejected = /JPG, PNG или WebP/.test(addErr.textContent) && input.value === '';
+  choose(new w.File([new Uint8Array(6 * 1024 * 1024)], 'big.jpg', { type: 'image/jpeg' })); await sleep(50);
+  const bigRejected = /5 МБ/.test(addErr.textContent);
+  choose(new w.File([new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])], 'ok.png', { type: 'image/png' })); await sleep(150);
+  log('CO-IMG', gifRejected && bigRejected && !d.getElementById('imagePreview').hidden, 'GIF and >5 MB rejected; PNG accepted with preview');
+
+  fill();
+  for (const [id, r, expectOk, desc] of [['CO-08', ok({ success: false, error: 'server_error' }), false, 'server error'], ['CO-08b', ok('<html>'), false, 'invalid JSON'], ['CO-08c', 'network', false, 'network'], ['CO-08d', ok({ success: false, error: 'validation', fields: ['salary_ru'] }), false, 'server-side validation'], ['CO-07', ok({ success: true, id: 'v-new' }), true, 'confirmed success']]) {
+    setPost(r); const n = calls.length;
+    add.requestSubmit(); await until(() => calls.length > n && !d.getElementById('submitBtn').disabled); await sleep(80);
+    const shown = !d.getElementById('successMsg').hidden;
+    log(id, expectOk ? shown : (!shown && !addErr.hidden), `${desc} → ${shown ? 'success shown' : 'error "' + addErr.textContent.slice(0, 50) + '"'}`);
+  }
+  const addCall = calls.filter((c) => c.method === 'POST' && c.fields.action === 'addVacancy').pop();
+  log('CO-07b', !!addCall && addCall.mode === 'cors' && addCall.fields.sessionToken === '[REDACTED]' && !('password' in addCall.fields) && !('idToken' in addCall.fields) &&
+      typeof addCall.fields.imageData === 'string' && addCall.fields.imageData.length > 0,
+      `add request: mode=${addCall && addCall.mode}, keys=${addCall && Object.keys(addCall.fields).join(',')}`);
+  log('CO-03', calls.filter((c) => c.method === 'POST' && /Vacancy$/.test(c.fields.action)).every((c) => c.fields.sessionToken === '[REDACTED]' && !('password' in c.fields)),
+      'every management request carries the session token (the backend checks it — see tests/apps-script.test.js)');
+  w.resetForm();
+
+  // EDIT / DELETE with XSS data in the picker. A confirmed add reloads the picker with the GET reply.
+  setGet(ok({ vacancies: [XSS, MOCK[0]] }));
+  fill(); setPost(ok({ success: true, id: 'v-new2' })); add.requestSubmit();
+  await until(() => d.querySelectorAll('.co-pick-card').length === 2, 3000);
+  w.switchTab('edit'); await sleep(50);
+  log('SEC-XSS-CO', w.__xss === undefined && d.querySelectorAll('#vacancyPicker img').length === 0 && d.getElementById('vacancyPicker').textContent.includes('<img src=x'), 'coordinator picker shows payloads as text');
+  d.querySelectorAll('.co-pick-card')[1].click(); await sleep(50);
+  const edit = d.getElementById('editForm'), editErr = d.getElementById('editError');
+  log('CO-EDIT-PREFILL', !edit.hidden && d.getElementById('edit_title_ru').value === 'Склад' && d.getElementById('editVacancyId').value === 'v-1', 'picker → edit form prefilled');
+  setPost(ok({ success: true, id: 'v-1' })); let n = calls.length;
+  edit.requestSubmit(); await until(() => calls.length > n && !d.getElementById('editSubmitBtn').disabled); await sleep(80);
+  log('CO-EDIT-OK', !d.getElementById('editSuccessMsg').hidden && calls[n].fields.action === 'updateVacancy' && calls[n].fields.id === 'v-1', 'confirmed update → success');
+  await sleep(150); d.querySelectorAll('.co-pick-card')[1].click(); await sleep(50);
+  setPost(ok({ success: false, error: 'not_found' })); n = calls.length;
+  edit.requestSubmit(); await until(() => calls.length > n && !d.getElementById('editSubmitBtn').disabled); await sleep(80);
+  log('CO-EDIT-ERR', d.getElementById('editSuccessMsg').hidden && /не найдена/.test(editErr.textContent), 'update not_found → error, list refreshed');
+  d.querySelectorAll('.co-pick-card')[1] && d.querySelectorAll('.co-pick-card')[1].click(); await sleep(50);
+  setPost(ok({ success: false, error: 'not_found' })); n = calls.length;
+  w.deleteVacancy(); await until(() => calls.length > n && !d.getElementById('deleteBtn').disabled); await sleep(80);
+  log('CO-09', d.getElementById('deleteSuccessMsg').hidden && !editErr.hidden, 'delete of non-existent id → error, no success');
+  setPost(ok({ success: true, id: 'v-1' })); n = calls.length;
+  w.deleteVacancy(); await until(() => calls.length > n && !d.getElementById('deleteBtn').disabled); await sleep(80);
+  log('CO-09b', !d.getElementById('deleteSuccessMsg').hidden, 'confirmed delete → success');
+  d.querySelectorAll('.co-pick-card')[1] && d.querySelectorAll('.co-pick-card')[1].click(); await sleep(50);
+  setPost(ok({ success: false, error: 'forbidden' })); n = calls.length;
+  edit.requestSubmit(); await until(() => calls.length > n); await sleep(150);
+  log('CO-REVOKED', main.hidden && !overlay.hidden && /отозван/.test(msg.textContent) && !sessionStorage.getItem(SESSION_KEY), 'access revoked on server (forbidden) → signed out');
+  log('CO-NOCORS', calls.filter((c) => c.method === 'POST').every((c) => c.mode === 'cors'), 'no request uses no-cors');
+  log('CO-DIALOGS', !calls.some((c) => c.alert), 'no alert() dialogs');
+  f.remove();
+
+  // Unauthorized reply on a write (expired / revoked session) → signed out with explanation.
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }));
+  const r2 = { GET: ok({ vacancies: [MOCK[0]] }), whoami: ok({ success: true, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }), deleteVacancy: ok({ success: false, error: 'unauthorized' }) };
+  const f2 = await frameWithFakes('/coordinator.html?qa=1', r2); const w2 = f2.contentWindow, d2 = f2.contentDocument;
+  await until(() => d2.querySelectorAll('.co-pick-card').length === 1);
+  w2.switchTab('edit'); d2.querySelector('.co-pick-card').click(); await sleep(50);
+  const n2 = f2.__calls.length; w2.deleteVacancy(); await until(() => f2.__calls.length > n2); await sleep(150);
+  log('CO-SESSION', d2.getElementById('mainContent').hidden && /Сессия/.test(d2.getElementById('pwError').textContent) && !sessionStorage.getItem(SESSION_KEY),
+      'unauthorized on write → signed out with explanation, session cleared');
+  f2.remove();
+  sessionStorage.clear();
+}
+
+// ───────────────────── public GET end-to-end: real Code.gs doGet() → pages ─────────────────────
+// Runs the actual appscript/Code.gs doGet() in the browser against a fake sheet that contains private
+// columns, then feeds its exact JSON output to wakaty.html and coordinator.html.
+const GS_LANGS = ['ru', 'pl', 'en'];
+const GS_TEXT = ['title', 'salary', 'location', 'type', 'b1', 'b2', 'b3', 'desc'];
+const GS_HEADERS = ['id', 'category', 'available'].concat(...GS_TEXT.map((f) => GS_LANGS.map((l) => f + '_' + l)));
+const GS_PRIVATE = ['imageId', 'phone', 'internal_notes', 'coordinator_email', '__proto__'];
+
+async function realDoGet(headers, rows) {
+  const src = await (await fetch('/appscript/Code.gs')).text();
+  const sheet = { getDataRange: () => ({ getValues: () => [headers].concat(rows).map((r) => r.slice()) }) };
+  const services = {
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => sheet }) },
+    DriveApp: { getFoldersByName: () => ({ hasNext: () => false }), Access: {}, Permission: {} },
+    CacheService: { getScriptCache: () => ({ get: () => null, put: () => {}, remove: () => {} }) },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ s, setMimeType() { return this; } }) },
+    console: { error: () => {}, log: () => {} }
+  };
+  const doGet = new Function(...Object.keys(services), src + '\n;return doGet;')(...Object.values(services));
+  return doGet().s;
+}
+
+async function testPublicApiE2E() {
+  const headers = GS_HEADERS.concat(GS_PRIVATE);
+  const value = (h) => {
+    if (h === 'id') return 'v-e2e';
+    if (h === 'category') return 'magazyn';
+    if (h === 'available') return true;
+    if (h === 'imageId') return 'E2eDriveFile123456';
+    if (GS_PRIVATE.includes(h)) return 'PRIVATE-' + h;
+    const [f, l] = h.split('_');
+    return 'E2E ' + f + ' ' + l;
+  };
+  const raw = await realDoGet(headers, [headers.map(value)]);
+  const out = JSON.parse(raw);
+  const v = out.vacancies[0];
+  const keys = Object.keys(v).sort();
+  const expected = GS_HEADERS.concat('imageUrl').sort();
+  const extra = keys.filter((k) => !expected.includes(k)), lacking = expected.filter((k) => !keys.includes(k));
+  log('API-ALLOWLIST', keys.join() === expected.join() && !raw.includes('PRIVATE-'),
+      `real doGet(): ${keys.length} fields returned (expected ${expected.length}); extra/private=[${extra.join(', ')}] missing=[${lacking.join(', ')}]; private values in output=${raw.includes('PRIVATE-')}`);
+
+  // wakaty.html receives exactly this output and must render every field in every language.
+  localStorage.setItem('sg_cookie_consent', 'denied');
+  const f = await frame('/wakaty.html?qa=1'); const w = f.contentWindow, d = f.contentDocument;
+  const list = () => d.getElementById('skList');
+  await until(() => list().querySelector('.sk-state'), 8000);   // the page's own first load (qa.invalid) has finished
+  mockFetch(w, () => ok(raw));
+  w.fetchAndRender(); await until(() => list().querySelector('[data-vacancy-id="v-e2e"]'), 5000); await sleep(150);
+  const results = [];
+  for (const lang of ['pl', 'ru', 'en']) {
+    w.setLanguage(lang); await sleep(120);
+    list().querySelector('[data-vacancy-id="v-e2e"] .sk-details-btn').click(); await sleep(120);
+    const t = (id) => d.getElementById(id).textContent;
+    const ok1 = t('skModalTitle') === `E2E title ${lang}` && t('skModalSalary').includes(`E2E salary ${lang}`) &&
+      t('skModalLoc').includes(`E2E location ${lang}`) && t('skModalType').includes(`E2E type ${lang}`) &&
+      ['b1', 'b2', 'b3'].every((b) => t('skModalBenefits').includes(`E2E ${b} ${lang}`)) && t('skModalDesc').includes(`E2E desc ${lang}`) &&
+      d.getElementById('skModalImg').getAttribute('src') === 'https://drive.google.com/thumbnail?id=E2eDriveFile123456&sz=w800';
+    results.push(lang + ':' + (ok1 ? 'ok' : 'MISSING'));
+    d.getElementById('skModalClose').click(); await sleep(50);
+  }
+  const row = list().querySelector('[data-vacancy-id="v-e2e"]');
+  log('API-WAKATY', results.every((r) => r.endsWith('ok')) && row.dataset.cat === 'magazyn' && !row.classList.contains('sk-row--unavailable') && !d.body.textContent.includes('PRIVATE-'),
+      `wakaty.html renders every field from the real API output (title, salary, location, type, 3 benefits, description, image, category, availability) — ${results.join(' ')}`);
+  w.setLanguage('pl');
+  f.remove();
+
+  // coordinator.html edit form is prefilled from the same output.
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ token: QA_TOKEN, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }));
+  const g = await frameWithFakes('/coordinator.html?qa=1', { GET: ok(raw), whoami: ok({ success: true, email: 'qa@example.com', expiresAt: Date.now() + 3600e3 }) });
+  const gd = g.contentDocument;
+  await until(() => gd.querySelector('.co-pick-card'), 5000);
+  g.contentWindow.switchTab('edit'); gd.querySelector('.co-pick-card').click(); await sleep(80);
+  const fields = GS_TEXT.map((fl) => [fl, gd.getElementById('edit_' + fl + '_ru').value === `E2E ${fl} ru`]);
+  log('API-COORD', fields.every(([, ok2]) => ok2) && gd.getElementById('edit_category').value === 'magazyn' && gd.getElementById('edit_available').checked &&
+      gd.getElementById('editVacancyId').value === 'v-e2e' && !gd.body.textContent.includes('PRIVATE-'),
+      `coordinator edit form prefilled from the real API output: ${fields.filter(([, o]) => !o).map(([n]) => n).join(',') || 'all fields'}`);
+  g.remove();
+  sessionStorage.clear();
+}
+
+// ───────────────────── footer "Coordinator Login" link ─────────────────────
+async function testFooterCoordinatorLink() {
+  localStorage.setItem('sg_cookie_consent', 'denied');          // returning visitor: no cookie banner over the footer
+  const coordHtml = await (await fetch('/coordinator.html')).text();
+  const LABELS = { pl: 'Logowanie koordynatora', ru: 'Вход для координаторов', en: 'Coordinator Login' };
+
+  for (const page of ['index', 'wakaty']) {
+    // Placement, destination, translation and styling (desktop).
+    const f = await frame(`/${page}.html?qa=1`, 1440, 900); const w = f.contentWindow, d = f.contentDocument;
+    await sleep(300);
+    const all = [...d.querySelectorAll('a[href="coordinator.html"]')];
+    const link = all[0];
+    const inFooterBottom = !!link && !!link.closest('footer .footer-bottom') && !link.closest('header, nav, .nav, .navbar');
+    log(`FOOT-${page}-PLACE`, all.length === 1 && inFooterBottom, `exactly one coordinator link on ${page}.html, inside footer .footer-bottom (not in header/nav)`);
+
+    const target = new URL(link.getAttribute('href'), w.location.href);
+    const res = await fetch(target.pathname);
+    log(`FOOT-${page}-DEST`, target.origin === location.origin && target.pathname === '/coordinator.html' && res.ok && coordHtml.includes('id="emailStep"') &&
+        link.getAttribute('rel') === 'nofollow' && !link.target,
+        `resolves to ${target.pathname} (HTTP ${res.status}), same tab, rel=nofollow; target page is the e-mail-code sign-in`);
+
+    const texts = {};
+    for (const lang of ['en', 'ru', 'pl']) { w.setLanguage(lang); await until(() => d.documentElement.lang === lang); await sleep(120); texts[lang] = link.textContent; }
+    log(`FOOT-${page}-I18N`, Object.keys(LABELS).every((l) => texts[l] === LABELS[l]), `label per language: ${JSON.stringify(texts)}`);
+
+    const cs = w.getComputedStyle(link), legal = w.getComputedStyle(d.querySelector('.footer-legal-entity'));
+    const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); const p = m ? m[1].split(',').map(Number) : []; return p.length === 4 ? p[3] : 1; };
+    log(`FOOT-${page}-DISCREET`, parseFloat(cs.fontSize) <= parseFloat(legal.fontSize) && alpha(cs.color) <= 0.5 && cs.textDecorationLine === 'none' && cs.fontWeight <= 400,
+        `low-key: ${cs.fontSize} (legal line ${legal.fontSize}), color ${cs.color}, no underline until hover/focus`);
+    link.focus();
+    const focused = w.getComputedStyle(link);
+    log(`FOOT-${page}-FOCUS`, d.activeElement === link && focused.textDecorationLine === 'underline' && alpha(focused.color) === 1,
+        `keyboard focus makes it clearly visible (${focused.color}, underline)`);
+    f.remove();
+
+    // Responsive: visible, inside the viewport, not covered, tappable.
+    const sizes = [];
+    for (const width of [1440, 768, 375, 320]) {
+      const g = await frame(`/${page}.html?qa=1`, width, 800); const gw = g.contentWindow, gd = g.contentDocument;
+      await sleep(300);
+      const a = gd.querySelector('a[href="coordinator.html"]');
+      a.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150);
+      const r = a.getBoundingClientRect();
+      const hit = gd.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const ok2 = a.offsetParent !== null && r.width > 0 && r.left >= 0 && r.right <= gd.documentElement.clientWidth && r.height >= 24 && (hit === a || a.contains(hit));
+      const what = hit ? (hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (typeof hit.className === 'string' && hit.className ? '.' + hit.className.trim().split(/\s+/).join('.') : '')) : 'nothing';
+      sizes.push(`${width}:${ok2 ? 'ok' : 'FAIL'}(${Math.round(r.width)}×${Math.round(r.height)}${ok2 ? '' : ' top=' + Math.round(r.top) + ' hit=' + what})`);
+      if (width === 320) {
+        // Clicking navigates to the coordinator page and shows its sign-in step.
+        a.click();
+        await until(() => { try { return g.contentWindow.location.pathname === '/coordinator.html' && g.contentDocument.readyState === 'complete'; } catch (e) { return false; } }, 6000);
+        await sleep(300);
+        const cd = g.contentDocument;
+        log(`FOOT-${page}-CLICK`, g.contentWindow.location.pathname === '/coordinator.html' && !cd.getElementById('emailStep').hidden && cd.getElementById('mainContent').hidden,
+            'tap on 320 px → coordinator.html opens, locked, e-mail step shown');
+      }
+      g.remove();
+    }
+    log(`FOOT-${page}-RWD`, sizes.every((s) => s.includes(':ok')), `visible, in viewport, not covered, ≥24 px tall: ${sizes.join(' ')}`);
+  }
+}
+
+async function testResponsive(page) {
+  for (const width of [1440, 1024, 768, 375, 320]) {
+    const f = await frame(page, width, 800); await sleep(1200);
+    const w = f.contentWindow, de = f.contentDocument.documentElement;
+    w.scrollTo(2000, 0); await sleep(50);
+    const sx = w.scrollX;
+    log(`RWD-${page.replace(/\W|qa1/g, '')}-${width}`, sx === 0, `horizontal scroll possible=${sx > 0} (scrollX after scrollTo(2000)=${sx}; layout overflow=${de.scrollWidth - de.clientWidth}px, clipped)`);
+    f.remove();
+  }
+}
+
+async function testLegal() {
+  for (const p of ['/privacy-policy.html', '/terms-and-conditions.html', '/cookie-policy.html']) {
+    const f = await frame(p + '?qa=1'); await sleep(400);
+    const d = f.contentDocument;
+    log('LEGAL-' + p.slice(1, 8), d.querySelectorAll('title').length === 1 && d.body.textContent.length > 2000 && !![...d.scripts].find((s) => /consent\.js/.test(s.src)), `loads, 1 <title>, consent script present`);
+    f.remove();
+  }
+}
+
+(async () => {
+  for (const [name, fn] of [['index', testIndex], ['wakaty', testWakaty], ['coord-login', testCoordinatorLogin], ['coord-session', testCoordinatorSession], ['coord-malformed', testCoordinatorMalformed], ['coord', testCoordinator], ['api-e2e', testPublicApiE2E], ['footer-link', testFooterCoordinatorLink], ['legal', testLegal],
+                            ['rwd-index', () => testResponsive('/index.html?qa=1')], ['rwd-wakaty', () => testResponsive('/wakaty.html?qa=1')], ['rwd-coord', () => testResponsive('/coordinator.html?qa=1')]]) {
+    try { await fn(); } catch (e) { log('HARNESS-' + name, false, 'ERROR ' + (e && e.stack ? e.stack.split('\n').slice(0, 2).join(' ') : e)); }
+  }
+  const pass = R.filter((r) => r.includes('| PASS |')).length, fail = R.filter((r) => r.includes('| FAIL |')).length;
+  const text = `DONE pass=${pass} fail=${fail}\n` + R.join('\n');
+  const out = document.getElementById('out'); out.textContent = '';
+  text.split('\n').forEach((line) => { const s = document.createElement('div'); s.textContent = line; s.className = (line.split(' | ')[1] || ''); out.appendChild(s); });
+  document.title = 'DONE';
+  if (location.search.includes('report=1')) new Image().src = '/__report?r=' + encodeURIComponent(text);
+})();
+</script>
+</body></html>

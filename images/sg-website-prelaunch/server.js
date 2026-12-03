@@ -6,7 +6,8 @@ const Database = require("better-sqlite3");
 
 const app = express();
 const PORT = 3000;
-const ADMIN_CODE = "SG22Rahmatinga";
+// Legacy copy. The admin code comes from ADMIN_CODE.
+const ADMIN_CODE = process.env.ADMIN_CODE || "";
 
 // --- DB SETUP ---
 const db = new Database("data.db");
@@ -36,7 +37,7 @@ db.prepare(`
 app.use(cors());
 app.use(express.json());
 
-// Serve all your existing site files from THIS folder
+// Serve static site files from this folder
 app.use(express.static(__dirname));
 
 // --- API ROUTES ---
@@ -52,7 +53,7 @@ app.get("/api/data", (req, res) => {
 app.post("/api/projects", (req, res) => {
   const { char, code } = req.body;
 
-  if (code !== ADMIN_CODE) {
+  if (!ADMIN_CODE || code !== ADMIN_CODE) {
     return res.status(403).json({ error: "Invalid coordinator code" });
   }
 
@@ -76,7 +77,7 @@ app.post("/api/projects", (req, res) => {
 app.post("/api/vacancies", (req, res) => {
   const { vacancy, code } = req.body;
 
-  if (code !== ADMIN_CODE) {
+  if (!ADMIN_CODE || code !== ADMIN_CODE) {
     return res.status(403).json({ error: "Invalid coordinator code" });
   }
 
@@ -113,7 +114,7 @@ app.delete("/api/vacancies/:id", (req, res) => {
   const id = req.params.id;
   const { code } = req.body;
 
-  if (code !== ADMIN_CODE) {
+  if (!ADMIN_CODE || code !== ADMIN_CODE) {
     return res.status(403).json({ error: "Invalid coordinator code" });
   }
 

@@ -1,6 +1,4 @@
-// Cookie consent banner + gated Google Analytics loader.
-// GA (gtag.js) is only requested from Google's servers after the visitor accepts —
-// nothing analytics-related runs before that, as required by GDPR/ePrivacy.
+// Cookie banner. Google Analytics loads only after the visitor accepts
 (function () {
     var CONSENT_KEY = 'sg_cookie_consent';
     var GA_ID = 'G-FFKC8NNWMR';
@@ -48,15 +46,18 @@
 
     var TEXT = {
         pl: {
-            msg: 'Używamy plików cookie, w tym Google Analytics, aby ulepszać naszą stronę. Więcej informacji: <a href="cookie-policy.html">Polityka Cookies</a>.',
+            msg: 'Używamy plików cookie, w tym Google Analytics, aby ulepszać naszą stronę. Więcej informacji:',
+            link: 'Polityka Cookies',
             accept: 'Akceptuję', reject: 'Tylko niezbędne'
         },
         ru: {
-            msg: 'Мы используем файлы cookie, включая Google Analytics, чтобы улучшать сайт. Подробнее: <a href="cookie-policy.html">Политика cookie</a>.',
+            msg: 'Мы используем файлы cookie, включая Google Analytics, чтобы улучшать сайт. Подробнее:',
+            link: 'Политика cookie',
             accept: 'Принять', reject: 'Только необходимые'
         },
         en: {
-            msg: 'We use cookies, including Google Analytics, to improve our website. Learn more: <a href="cookie-policy.html">Cookie Policy</a>.',
+            msg: 'We use cookies, including Google Analytics, to improve our website. Learn more:',
+            link: 'Cookie Policy',
             accept: 'Accept', reject: 'Necessary only'
         }
     };
@@ -76,24 +77,42 @@
         banner.className = 'sg-cookie-banner';
         banner.setAttribute('role', 'dialog');
         banner.setAttribute('aria-label', 'Cookie consent');
-        banner.innerHTML = '<p>' + t.msg + '</p><div class="sg-cookie-actions">' +
-            '<button type="button" class="sg-cookie-btn sg-cookie-reject" id="sgCookieReject">' + t.reject + '</button>' +
-            '<button type="button" class="sg-cookie-btn sg-cookie-accept" id="sgCookieAccept">' + t.accept + '</button>' +
-            '</div>';
-        document.body.appendChild(banner);
+        // Built with DOM methods, not innerHTML.
+        var p = document.createElement('p');
+        p.appendChild(document.createTextNode(t.msg + ' '));
+        var link = document.createElement('a');
+        link.href = 'cookie-policy.html';
+        link.textContent = t.link;
+        p.appendChild(link);
+        p.appendChild(document.createTextNode('.'));
 
-        document.getElementById('sgCookieAccept').addEventListener('click', function () {
+        function makeButton(id, cls, label, onClick) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.id = id;
+            b.className = 'sg-cookie-btn ' + cls;
+            b.textContent = label;
+            b.addEventListener('click', onClick);
+            return b;
+        }
+        var actions = document.createElement('div');
+        actions.className = 'sg-cookie-actions';
+        actions.appendChild(makeButton('sgCookieReject', 'sg-cookie-reject', t.reject, function () {
+            setConsent('denied');
+            banner.remove();
+        }));
+        actions.appendChild(makeButton('sgCookieAccept', 'sg-cookie-accept', t.accept, function () {
             setConsent('granted');
             loadGA();
             banner.remove();
-        });
-        document.getElementById('sgCookieReject').addEventListener('click', function () {
-            setConsent('denied');
-            banner.remove();
-        });
+        }));
+
+        banner.appendChild(p);
+        banner.appendChild(actions);
+        document.body.appendChild(banner);
     }
 
-    // Exposed so a "Cookie preferences" footer link can let visitors change their mind later.
+    // Lets the footer "Cookie Settings" link reopen the banner.
     window.sgReopenCookieBanner = function (event) {
         if (event) event.preventDefault();
         showBanner();

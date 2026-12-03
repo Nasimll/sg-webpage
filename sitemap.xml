@@ -13,6 +13,13 @@
   </url>
 
   <url>
+    <loc>https://www.sadykovgroup.pl/wakaty.html</loc>
+    <lastmod>2026-11-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.sadykovgroup.pl/privacy-policy.html</loc>
     <lastmod>2025-04-27</lastmod>
     <changefreq>yearly</changefreq>

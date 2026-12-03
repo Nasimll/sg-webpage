@@ -1,6 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
 
-  const ADMIN_CODE = "SG22Rahmatinga";
   const API_URL = "YOUR_WEB_APP_URL_HERE"; // replace with your Apps Script /exec URL
 
   let projects = [];

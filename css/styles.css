@@ -1465,6 +1465,23 @@ ul {
     color: rgba(255, 255, 255, 0.6);
 }
 
+/* Staff-only link (coordinator panel): deliberately low-key; padded for a usable touch target. */
+.footer-staff {
+    margin-top: 4px;
+    font-size: 0.75rem;
+}
+.footer-staff a {
+    display: inline-block;
+    padding: 6px 4px;
+    color: rgba(255, 255, 255, 0.45);
+    text-decoration: none;
+}
+.footer-staff a:hover,
+.footer-staff a:focus-visible {
+    color: var(--secondary-color);
+    text-decoration: underline;
+}
+
 /* Responsive Styles */
 @media (max-width: 1024px) {
     .section-title {
@@ -1638,3 +1655,45 @@ ul {
     }
 
 }
+/* Contact form result message (js/contact-form.js) */
+.form-status {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+.form-status--pending { background: #f1f4f1; color: var(--text-dark); }
+.form-status--success { background: #e8f6df; color: #24561a; border: 1px solid #9AE66E; }
+.form-status--error   { background: #fdecea; color: #8a1f15; border: 1px solid #f1a39a; }
+
+/* The off-canvas mobile menu and AOS start positions extend past the viewport. `clip` hides that
+   without creating a scroll container, so scrolling, the header effect and sticky still work.
+   Browsers without `clip` fall back to overflow-x: hidden on body. */
+html { overflow-x: clip; }
+body { overflow-x: clip; }
+
+/* Visible keyboard focus */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--accent-text);
+    outline-offset: 2px;
+}
+
+/* Respect "reduce motion" system settings */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    [data-aos] { opacity: 1 !important; transform: none !important; }
+}
+
+/* The HTML `hidden` attribute must win over component display rules */
+[hidden] { display: none !important; }

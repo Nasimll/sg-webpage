@@ -121,6 +121,11 @@
   "contact_placeholder_message": "Opisz swoją sytuację",
   "contact_label_privacy": "Zgadzam się na przetwarzanie danych osobowych zgodnie z polityką prywatności*",
   "contact_button_submit": "Wyślij zgłoszenie",
+  "contact_status_sending": "Wysyłanie...",
+  "contact_status_success": "Dziękujemy! Twoje zgłoszenie zostało wysłane. Wkrótce się z Tobą skontaktujemy.",
+  "contact_status_error": "Nie udało się wysłać zgłoszenia. Spróbuj ponownie lub zadzwoń do nas.",
+  "contact_status_network": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
+  "contact_phone_invalid": "Podaj poprawny numer telefonu (7–15 cyfr).",
 
 
   "faq_title": "Najczęściej zadawane pytania",
@@ -148,6 +153,7 @@
   "footer_link_terms": "Regulamin",
   "footer_link_cookies": "Polityka cookies",
   "footer_link_cookie_settings": "Ustawienia cookies",
+  "footer_link_coordinator": "Logowanie koordynatora",
   "footer_copyright": "© 2025 Sadykov Group. Wszelkie prawa zastrzeżone.",
 
 

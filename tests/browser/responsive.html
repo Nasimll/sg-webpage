@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SG responsive check</title>
+<style>body{font:14px monospace;margin:16px}iframe{border:1px solid #ccc;height:900px;position:absolute;left:-99999px}</style>
+</head>
+<body>
+<!-- Loads each public page (with ?qa=1, so endpoints point at https://qa.invalid) in an iframe
+     at each width and reports horizontal overflow plus the widest offending elements.
+     Run via serve.py:  http://127.0.0.1:8765/tests/browser/responsive.html
+     Headless:  chrome --headless=new --virtual-time-budget=90000 --dump-dom <url>  -->
+<pre id="out">RUNNING</pre>
+<script>
+const PAGES = ['index.html', 'wakaty.html', 'coordinator.html',
+  'privacy-policy.html', 'terms-and-conditions.html', 'cookie-policy.html'];
+const WIDTHS = [1440, 1024, 768, 375, 320];
+const lines = [];
+let fail = 0;
+
+function load(src, w) {
+  return new Promise(resolve => {
+    const f = document.createElement('iframe');
+    f.style.width = w + 'px';
+    f.onload = () => setTimeout(() => resolve(f), 1500);
+    f.src = '/' + src + '?qa=1';
+    document.body.appendChild(f);
+  });
+}
+
+function check(doc, w) {
+  // Skip the cookie banner & AOS start offsets: finish animations before measuring.
+  doc.querySelectorAll('[data-aos]').forEach(el => el.classList.add('aos-animate'));
+  const root = doc.documentElement;
+  let overflow = root.scrollWidth - root.clientWidth;
+  const offenders = [];
+  // Fixed overlays (login card, cookie banner) don't widen the document, so measure them directly.
+  doc.querySelectorAll('.pw-card, .sg-cookie-banner').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.left < -1 || r.right > root.clientWidth + 1)) {
+      overflow = Math.max(overflow, Math.round(r.right - root.clientWidth), 1);
+      offenders.push('fixed:' + el.className + '(' + Math.round(r.left) + '..' + Math.round(r.right) + ')');
+    }
+  });
+  if (overflow > 0) {
+    doc.querySelectorAll('body *').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > root.clientWidth + 1) {
+        const id = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
+          (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '');
+        offenders.push(id + '(' + Math.round(r.right) + ')');
+      }
+    });
+  }
+  return { overflow, offenders: offenders.slice(0, 5) };
+}
+
+(async () => {
+  for (const p of PAGES) {
+    for (const w of WIDTHS) {
+      const f = await load(p, w);
+      let res;
+      try { res = check(f.contentDocument, w); }
+      catch (e) { res = { overflow: -1, offenders: [String(e)] }; }
+      const ok = res.overflow === 0;
+      if (!ok) fail++;
+      lines.push(`RESP ${p} @${w} | ${ok ? 'PASS' : 'FAIL'} | overflowX=${res.overflow}px ${res.offenders.join(' ')}`);
+      f.remove();
+    }
+  }
+  document.getElementById('out').textContent =
+    `DONE fail=${fail} of ${PAGES.length * WIDTHS.length}\n` + lines.join('\n');
+  document.title = 'DONE';
+  new Image().src = '/__report?f=responsive&r=' + encodeURIComponent(document.getElementById('out').textContent);
+})();
+</script>
+</body>
+</html>
