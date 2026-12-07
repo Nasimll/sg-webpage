@@ -750,6 +750,16 @@ color: var(--green);
   font-size: 13px;
   color: rgba(255, 255, 255, 0.45);
 }
+/* Staff-only link (coordinator panel): deliberately low-key; padded for a usable touch target. */
+.footer-bottom p.footer-staff { margin-top: 4px; font-size: 12px; }
+.footer-staff a {
+  display: inline-block;
+  padding: 6px 4px;
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+}
+.footer-staff a:hover,
+.footer-staff a:focus-visible { color: var(--lime); text-decoration: underline; }
  
 /* Responsive footer */
 @media (max-width: 900px) {
@@ -876,3 +886,64 @@ color: var(--green);
   color: var(--lime);
   border-color: var(--lime);
 }
+
+.sk-list-section { margin-top: 48px; }
+.sk-state {
+  text-align: center;
+  padding: 44px 24px;
+  background: var(--white);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.sk-state-title { color: var(--green); font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.sk-state-text  { font-size: 14px; line-height: 1.6; max-width: 520px; margin: 0 auto; }
+.sk-state-btn {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: none;
+  background: var(--lime);
+  color: var(--green);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sk-state-btn:hover { filter: brightness(0.95); }
+
+.sk-form-status {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sk-form-status--pending { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); }
+.sk-form-status--error   { background: #fdecea; color: #8a1f15; }
+
+/* Vacancies without an image */
+.sk-card-image--empty,
+.sk-modal-cover img.sk-img--empty {
+  background: linear-gradient(135deg, #1E2B20 0%, #3a5a3e 100%);
+}
+.sk-modal-cover img.sk-img--empty { min-height: 180px; }
+
+a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The HTML `hidden` attribute must win over component display rules */
+[hidden] { display: none !important; }

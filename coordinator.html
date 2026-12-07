@@ -3,62 +3,85 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- Asset URLs carry ?v=<backend version> so a cached old script is never paired with new HTML. Bump on release. -->
   <title>Coordinator — Sadykov Group</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/coordinator.css">
+  <!-- Inter is self-hosted (fonts/) — no Google Fonts request -->
+  <link rel="stylesheet" href="fonts/inter.css">
+  <link rel="stylesheet" href="css/coordinator.css?v=3">
 </head>
 <body>
 
-  <!-- Password overlay -->
+  <!-- Sign-in overlay: display only. The backend authorizes every write. -->
   <div class="pw-overlay" id="pwOverlay">
     <div class="pw-card">
       <img src="images/Ресурс 4 2 (1) 1 (1).png" alt="Sadykov Group" class="pw-logo">
       <h2>Coordinator Access</h2>
-      <input type="password" id="pwInput" placeholder="Enter password" autocomplete="current-password">
-      <p class="pw-error" id="pwError"></p>
-      <button onclick="checkPassword()">Enter</button>
+      <!-- Step 1: e-mail address; a code is sent only to allowlisted addresses -->
+      <form class="pw-step" id="emailStep" novalidate>
+        <p class="pw-hint">Введите e-mail координатора — мы отправим на него код для входа.</p>
+        <label class="pw-label" for="loginEmail">E-mail</label>
+        <input type="email" id="loginEmail" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
+        <button type="submit" id="requestCodeBtn">Получить код</button>
+      </form>
+      <!-- Step 2: 6-digit code -->
+      <form class="pw-step" id="codeStep" novalidate hidden>
+        <p class="pw-hint" id="codeHint">Если этот адрес есть в списке координаторов, на него отправлен код. Он действует 10 минут.</p>
+        <label class="pw-label" for="loginCode">Код из письма</label>
+        <input type="text" id="loginCode" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <button type="submit" id="verifyCodeBtn">Войти</button>
+        <button type="button" class="pw-link" id="changeEmailBtn">Другой e-mail / отправить код снова</button>
+      </form>
+      <p class="pw-error" id="pwError" role="alert" aria-live="assertive"></p>
     </div>
   </div>
 
   <!-- Main content -->
-  <div class="co-wrap" id="mainContent" style="display:none">
+  <div class="co-wrap" id="mainContent" hidden>
+
+    <div class="co-account">
+      <span id="coAccountEmail"></span>
+      <button type="button" id="signOutBtn">Выйти</button>
+      <button type="button" id="signOutAllBtn">Выйти на всех устройствах</button>
+      <span class="co-account-msg" id="coAccountMsg" role="alert"></span>
+    </div>
 
     <header class="co-header">
       <a href="index.html"><img src="images/Ресурс 4 2 (1) 1 (1).png" alt="Sadykov Group" class="co-logo"></a>
-      <div class="co-tabs">
-        <button class="co-tab is-active" onclick="switchTab('add')">➕ Добавить</button>
-        <button class="co-tab" onclick="switchTab('edit')">✏️ Редактировать</button>
+      <div class="co-tabs" role="tablist">
+        <button type="button" class="co-tab is-active" role="tab" aria-selected="true" onclick="switchTab('add')">➕ Добавить</button>
+        <button type="button" class="co-tab" role="tab" aria-selected="false" onclick="switchTab('edit')">✏️ Редактировать</button>
       </div>
-      <a href="wakaty.html" class="co-preview-btn" target="_blank">Wakaty →</a>
+      <a href="wakaty.html" class="co-preview-btn" target="_blank" rel="noopener">Wakaty →</a>
     </header>
 
     <!-- ── ADD TAB ── -->
     <div id="addTab">
-      <form class="co-form" id="vacancyForm">
+      <form class="co-form" id="vacancyForm" novalidate>
 
         <div class="co-card">
           <h2 class="co-card-title">Фото вакансии</h2>
           <div class="co-image-upload">
-            <input type="file" id="imageInput" accept="image/*" hidden>
-            <div class="co-image-placeholder" id="imagePlaceholder" onclick="document.getElementById('imageInput').click()">
+            <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" hidden>
+            <div class="co-image-placeholder" id="imagePlaceholder" role="button" tabindex="0" aria-label="Загрузить фото вакансии">
               <span class="co-upload-icon">📷</span>
-              <p>Нажмите чтобы загрузить фото</p>
+              <p>Нажмите чтобы загрузить фото (JPG, PNG или WebP, до 5 МБ)</p>
             </div>
-            <img id="imagePreview" class="co-image-preview" style="display:none" alt="Preview">
-            <button type="button" class="co-change-img" id="changeImgBtn" style="display:none" onclick="document.getElementById('imageInput').click()">Изменить фото</button>
+            <img id="imagePreview" class="co-image-preview" hidden alt="Предпросмотр фото">
+            <button type="button" class="co-change-img" id="changeImgBtn" hidden>Изменить фото</button>
           </div>
         </div>
 
         <div class="co-card">
           <h2 class="co-card-title">Основная информация</h2>
           <div class="co-field">
-            <label>Название вакансии *</label>
-            <input type="text" name="title_ru" required placeholder="Дорожный работник">
+            <label for="add_title_ru">Название вакансии *</label>
+            <input type="text" id="add_title_ru" name="title_ru" required maxlength="120" placeholder="Дорожный работник">
           </div>
           <div class="co-row">
             <div class="co-field">
-              <label>Категория *</label>
-              <select name="category" required>
+              <label for="add_category">Категория *</label>
+              <select id="add_category" name="category" required>
                 <option value="">Выберите категорию</option>
                 <option value="budowa">Строительство (Budowa)</option>
                 <option value="produkcja">Производство (Produkcja)</option>
@@ -67,94 +90,95 @@
               </select>
             </div>
             <div class="co-field co-field--toggle">
-              <label>Доступна</label>
+              <span class="co-label" id="add_available_label">Доступна</span>
               <label class="co-toggle">
-                <input type="checkbox" name="available_cb" checked>
+                <input type="checkbox" name="available_cb" checked aria-labelledby="add_available_label">
                 <span class="co-toggle-slider"></span>
               </label>
             </div>
           </div>
           <div class="co-row">
             <div class="co-field">
-              <label>Зарплата *</label>
-              <input type="text" name="salary_ru" required placeholder="29 зл/ч нетто">
+              <label for="add_salary_ru">Зарплата *</label>
+              <input type="text" id="add_salary_ru" name="salary_ru" required maxlength="80" placeholder="29 зл/ч нетто">
             </div>
             <div class="co-field">
-              <label>Местоположение *</label>
-              <input type="text" name="location_ru" required placeholder="Małkinia Górna (80 км от Варшавы)">
+              <label for="add_location_ru">Местоположение *</label>
+              <input type="text" id="add_location_ru" name="location_ru" required maxlength="150" placeholder="Małkinia Górna (80 км от Варшавы)">
             </div>
           </div>
           <div class="co-field">
-            <label>График / часы *</label>
-            <input type="text" name="type_ru" required placeholder="12ч/день, 6 дней">
+            <label for="add_type_ru">График / часы *</label>
+            <input type="text" id="add_type_ru" name="type_ru" required maxlength="100" placeholder="12ч/день, 6 дней">
           </div>
         </div>
 
         <div class="co-card">
           <h2 class="co-card-title">Преимущества (до 3)</h2>
           <div class="co-field">
-            <label>Преимущество 1</label>
-            <input type="text" name="b1_ru" placeholder="Бесплатное жильё">
+            <label for="add_b1_ru">Преимущество 1</label>
+            <input type="text" id="add_b1_ru" name="b1_ru" maxlength="120" placeholder="Бесплатное жильё">
           </div>
           <div class="co-field">
-            <label>Преимущество 2</label>
-            <input type="text" name="b2_ru" placeholder="Бесплатный горячий обед">
+            <label for="add_b2_ru">Преимущество 2</label>
+            <input type="text" id="add_b2_ru" name="b2_ru" maxlength="120" placeholder="Бесплатный горячий обед">
           </div>
           <div class="co-field">
-            <label>Преимущество 3</label>
-            <input type="text" name="b3_ru" placeholder="Бесплатный довоз до работы">
+            <label for="add_b3_ru">Преимущество 3</label>
+            <input type="text" id="add_b3_ru" name="b3_ru" maxlength="120" placeholder="Бесплатный довоз до работы">
           </div>
         </div>
 
         <div class="co-card">
           <h2 class="co-card-title">Описание вакансии</h2>
           <div class="co-field">
-            <label>Полное описание *</label>
-            <textarea name="desc_ru" required rows="5" placeholder="Подробно опишите вакансию..."></textarea>
+            <label for="add_desc_ru">Полное описание *</label>
+            <textarea id="add_desc_ru" name="desc_ru" required maxlength="4000" rows="5" placeholder="Подробно опишите вакансию..."></textarea>
           </div>
         </div>
 
+        <p class="co-alert co-alert--error" id="addError" role="alert" hidden></p>
         <div class="co-actions">
           <p class="co-note">Перевод на польский и английский выполняется автоматически.</p>
           <button type="submit" class="co-submit" id="submitBtn">Добавить вакансию</button>
         </div>
       </form>
 
-      <div class="co-success" id="successMsg" style="display:none">
+      <div class="co-success" id="successMsg" hidden>
         <div class="co-success-icon">✅</div>
         <h2>Вакансия добавлена!</h2>
-        <p>Переведена и сохранена в таблицу.</p>
+        <p>Сервер подтвердил сохранение. Перевод выполнен автоматически.</p>
         <div class="co-success-actions">
-          <button onclick="resetForm()">Добавить ещё</button>
-          <a href="wakaty.html" target="_blank">Открыть Wakaty →</a>
+          <button type="button" onclick="resetForm()">Добавить ещё</button>
+          <a href="wakaty.html" target="_blank" rel="noopener">Открыть Wakaty →</a>
         </div>
       </div>
     </div>
 
     <!-- ── EDIT TAB ── -->
-    <div id="editTab" style="display:none">
+    <div id="editTab" hidden>
 
       <!-- Vacancy picker -->
       <div class="co-card">
         <h2 class="co-card-title">Выберите вакансию для редактирования</h2>
-        <div id="vacancyPicker" class="co-picker">
+        <div id="vacancyPicker" class="co-picker" aria-live="polite">
           <p class="co-picker-loading">Загрузка вакансий...</p>
         </div>
       </div>
 
       <!-- Edit form — hidden until a vacancy is selected -->
-      <form class="co-form" id="editForm" style="display:none">
+      <form class="co-form" id="editForm" hidden novalidate>
         <input type="hidden" id="editVacancyId">
 
         <div class="co-card">
           <h2 class="co-card-title">Основная информация</h2>
           <div class="co-field">
-            <label>Название вакансии *</label>
-            <input type="text" id="edit_title_ru" required placeholder="Дорожный работник">
+            <label for="edit_title_ru">Название вакансии *</label>
+            <input type="text" id="edit_title_ru" required maxlength="120" placeholder="Дорожный работник">
           </div>
           <div class="co-row">
             <div class="co-field">
-              <label>Категория *</label>
+              <label for="edit_category">Категория *</label>
               <select id="edit_category" required>
                 <option value="">Выберите категорию</option>
                 <option value="budowa">Строительство (Budowa)</option>
@@ -164,53 +188,54 @@
               </select>
             </div>
             <div class="co-field co-field--toggle">
-              <label>Доступна</label>
+              <span class="co-label" id="edit_available_label">Доступна</span>
               <label class="co-toggle">
-                <input type="checkbox" id="edit_available">
+                <input type="checkbox" id="edit_available" aria-labelledby="edit_available_label">
                 <span class="co-toggle-slider"></span>
               </label>
             </div>
           </div>
           <div class="co-row">
             <div class="co-field">
-              <label>Зарплата *</label>
-              <input type="text" id="edit_salary_ru" required placeholder="29 зл/ч нетто">
+              <label for="edit_salary_ru">Зарплата *</label>
+              <input type="text" id="edit_salary_ru" required maxlength="80" placeholder="29 зл/ч нетто">
             </div>
             <div class="co-field">
-              <label>Местоположение *</label>
-              <input type="text" id="edit_location_ru" required placeholder="Małkinia Górna">
+              <label for="edit_location_ru">Местоположение *</label>
+              <input type="text" id="edit_location_ru" required maxlength="150" placeholder="Małkinia Górna">
             </div>
           </div>
           <div class="co-field">
-            <label>График / часы *</label>
-            <input type="text" id="edit_type_ru" required placeholder="12ч/день, 6 дней">
+            <label for="edit_type_ru">График / часы *</label>
+            <input type="text" id="edit_type_ru" required maxlength="100" placeholder="12ч/день, 6 дней">
           </div>
         </div>
 
         <div class="co-card">
           <h2 class="co-card-title">Преимущества (до 3)</h2>
           <div class="co-field">
-            <label>Преимущество 1</label>
-            <input type="text" id="edit_b1_ru" placeholder="Бесплатное жильё">
+            <label for="edit_b1_ru">Преимущество 1</label>
+            <input type="text" id="edit_b1_ru" maxlength="120" placeholder="Бесплатное жильё">
           </div>
           <div class="co-field">
-            <label>Преимущество 2</label>
-            <input type="text" id="edit_b2_ru" placeholder="Бесплатный горячий обед">
+            <label for="edit_b2_ru">Преимущество 2</label>
+            <input type="text" id="edit_b2_ru" maxlength="120" placeholder="Бесплатный горячий обед">
           </div>
           <div class="co-field">
-            <label>Преимущество 3</label>
-            <input type="text" id="edit_b3_ru" placeholder="Бесплатный довоз до работы">
+            <label for="edit_b3_ru">Преимущество 3</label>
+            <input type="text" id="edit_b3_ru" maxlength="120" placeholder="Бесплатный довоз до работы">
           </div>
         </div>
 
         <div class="co-card">
           <h2 class="co-card-title">Описание вакансии</h2>
           <div class="co-field">
-            <label>Полное описание *</label>
-            <textarea id="edit_desc_ru" required rows="5" placeholder="Подробно опишите вакансию..."></textarea>
+            <label for="edit_desc_ru">Полное описание *</label>
+            <textarea id="edit_desc_ru" required maxlength="4000" rows="5" placeholder="Подробно опишите вакансию..."></textarea>
           </div>
         </div>
 
+        <p class="co-alert co-alert--error" id="editError" role="alert" hidden></p>
         <div class="co-actions">
           <button type="button" class="co-delete" id="deleteBtn" onclick="deleteVacancy()">🗑️ Удалить</button>
           <p class="co-note">Перевод обновится автоматически при сохранении.</p>
@@ -218,29 +243,30 @@
         </div>
       </form>
 
-      <div class="co-success" id="editSuccessMsg" style="display:none">
+      <div class="co-success" id="editSuccessMsg" hidden>
         <div class="co-success-icon">✅</div>
         <h2>Изменения сохранены!</h2>
-        <p>Вакансия обновлена и переведена.</p>
+        <p>Сервер подтвердил обновление. Перевод выполнен автоматически.</p>
         <div class="co-success-actions">
-          <button onclick="resetEdit()">Редактировать другую</button>
-          <a href="wakaty.html" target="_blank">Открыть Wakaty →</a>
+          <button type="button" onclick="resetEdit()">Редактировать другую</button>
+          <a href="wakaty.html" target="_blank" rel="noopener">Открыть Wakaty →</a>
         </div>
       </div>
 
-      <div class="co-success" id="deleteSuccessMsg" style="display:none">
+      <div class="co-success" id="deleteSuccessMsg" hidden>
         <div class="co-success-icon">🗑️</div>
         <h2>Вакансия удалена!</h2>
-        <p>Вакансия полностью удалена из базы данных.</p>
+        <p>Сервер подтвердил удаление.</p>
         <div class="co-success-actions">
-          <button onclick="resetEdit()">Назад к списку</button>
-          <a href="wakaty.html" target="_blank">Открыть Wakaty →</a>
+          <button type="button" onclick="resetEdit()">Назад к списку</button>
+          <a href="wakaty.html" target="_blank" rel="noopener">Открыть Wakaty →</a>
         </div>
       </div>
     </div>
 
   </div>
 
-  <script src="js/coordinator.js"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/coordinator.js?v=3"></script>
 </body>
 </html>

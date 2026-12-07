@@ -1,0 +1,16 @@
+# Build output of scripts/build-site.sh (published by .github/workflows/pages.yml)
+_site/
+
+# SQLite temporary files (legacy server.js prototype)
+*.db-shm
+*.db-wal
+
+# Local tooling / secrets
+.env
+.env.*
+.claude/settings.local.json
+.vscode/
+
+# Browser test output
+tests/browser/last-report.txt
+tests/browser/responsive-report.txt

@@ -472,3 +472,75 @@ body {
 .co-pick-card.selected .co-pick-arrow {
   color: #1E2B20;
 }
+
+.pw-card p.pw-hint { color: #555; font-size: 0.9rem; line-height: 1.5; }
+.pw-signin { display: flex; justify-content: center; min-height: 44px; }
+
+.pw-card { max-width: calc(100vw - 32px); }
+.pw-step { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.pw-step[hidden] { display: none; }
+.pw-step .pw-hint { text-align: center; }
+.pw-label { font-size: 0.85rem; font-weight: 600; color: #1E2B20; }
+#loginCode { letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.pw-card button:disabled { opacity: 0.6; cursor: wait; }
+.pw-card button.pw-link {
+  background: none;
+  color: #1E2B20;
+  padding: 4px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: underline;
+}
+.pw-card button.pw-link:hover { background: none; color: #2d4030; }
+.pw-card input[aria-invalid="true"] { border-color: #e74c3c; }
+.pw-error.is-info { color: #1E2B20; }
+
+.co-alert {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.co-alert--error   { background: #fdecea; color: #8a1f15; border: 1px solid #f1a39a; }
+.co-alert--info    { background: #eef4ee; color: #1E2B20; border: 1px solid #c9dcc9; }
+
+.co-account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: #555;
+  margin-bottom: 12px;
+}
+.co-account button {
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.co-retry {
+  margin-top: 10px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: none;
+  background: #1E2B20;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, .co-image-placeholder:focus-visible {
+  outline: 3px solid #3A7D1F;
+  outline-offset: 2px;
+}
+
+[hidden] { display: none !important; }
+.co-field .co-label { display: block; font-size: 0.85rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+
+.co-account-msg { color: #8a1f15; font-size: 0.8rem; }
+.co-account-msg:empty { display: none; }

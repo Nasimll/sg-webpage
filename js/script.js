@@ -178,13 +178,15 @@ function setLanguage(lang) {
                 const key = el.getAttribute("data-i18n-placeholder");
                 if (data[key]) el.placeholder = data[key];
             });
-            localStorage.setItem('lang', lang);
+            document.documentElement.lang = lang;
+            try { localStorage.setItem('lang', lang); } catch (e) {}
         });
 }
 
 // Load saved language on startup (defaults to Polish)
 document.addEventListener("DOMContentLoaded", () => {
-    const savedLang = localStorage.getItem('lang') || 'pl';
+    let savedLang = 'pl';
+    try { savedLang = localStorage.getItem('lang') || 'pl'; } catch (e) {}
     setLanguage(savedLang);
 });
 

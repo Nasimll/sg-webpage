@@ -121,6 +121,11 @@
   "contact_placeholder_message": "Опишите вашу ситуацию",
   "contact_label_privacy": "Я согласен на обработку персональных данных в соответствии с политикой конфиденциальности",
   "contact_button_submit": "Отправить заявку",
+  "contact_status_sending": "Отправка...",
+  "contact_status_success": "Спасибо! Ваша заявка отправлена. Мы скоро свяжемся с вами.",
+  "contact_status_error": "Не удалось отправить заявку. Пожалуйста, попробуйте ещё раз или позвоните нам.",
+  "contact_status_network": "Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз.",
+  "contact_phone_invalid": "Введите корректный номер телефона (7–15 цифр).",
 
 
   "faq_title": "Часто задаваемые вопросы",
@@ -148,6 +153,7 @@
   "footer_link_terms": "Условия использования",
   "footer_link_cookies": "Политика cookie",
   "footer_link_cookie_settings": "Настройки cookie",
+  "footer_link_coordinator": "Вход для координаторов",
   "footer_copyright": "© 2025 Sadykov Group. Все права защищены.",
 
 
